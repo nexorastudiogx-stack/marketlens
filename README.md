@@ -42,6 +42,6 @@ The daily CALL and PUT watchlists rank NSE F&O-eligible underlying stocks by the
 
 OHLC studies use price alignment with moving averages, a prior range break, RSI and engulfing patterns. Fibonacci levels use the latest available swing. An unfinished candle can change the signal. These rules do not place orders or predict a win rate.
 
-### ChatGPT analysis
+### AI analysis with Groq
 
-Set OPENAI_API_KEY as a Sensitive Production secret after enabling All Deployments protection. The API uses the Responses API with gpt-5-mini by default. Optionally set OPENAI_MODEL to a supported model in the server environment. AI is invoked only when Explain with AI is clicked. The request contains qualitative rule outcomes, without raw Upstox quotes, candles, news, or account data. A separate OpenAI API project and usage quota are required.
+Set GROQ_API_KEY as a Sensitive Production secret after enabling All Deployments protection. Explain with AI uses Groq's GPT-OSS 120B model on demand. The request contains qualitative rule outcomes, without raw Upstox quotes, candles, news, or account data. Groq's free plan applies request and token limits.

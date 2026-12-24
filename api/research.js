@@ -49,14 +49,14 @@ module.exports=async function research(request,response){
     if(action==="ai"){
       if(!["1H","1D","1W","1M","1Y"].includes(period))return response.status(400).json({message:"Select a valid timeframe."});
       const data=await explain(key,period,provider,token);
-      if(data.missingKey)return response.status(503).json({message:"OpenAI is not connected. Add OPENAI_API_KEY as a private Production secret in Vercel."});
+      if(data.missingKey)return response.status(503).json({message:"Groq is not connected. Add GROQ_API_KEY as a private Production secret in Vercel."});
       if(data.noData)return response.status(422).json({message:"There are not enough candles for an AI explanation."});
       return response.status(200).json(data);
     }
     return response.status(400).json({message:"Choose an analysis section."});
   }catch(error){
-    const message=error.aiStatus===401||error.aiStatus===403?"OpenAI rejected the API key or project permissions.":
-      error.aiStatus===429?"OpenAI quota or rate limit reached. Check the API project billing.":
+    if(error.aiStatus===429)return response.status(429).json({message:"Groq's request limit was reached. Try again later. Rule-based analysis is still available."});
+    const message=error.aiStatus===401||error.aiStatus===403?"Groq rejected the API key or project permissions.":
       action==="ai"?"AI analysis is unavailable right now. The rule-based analysis is still available.":
       error.status===401||error.status===403?"Upstox did not authorize this data request.":
       "Upstox did not return data for this view. Try again or select another instrument.";
