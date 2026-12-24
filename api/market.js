@@ -53,11 +53,14 @@ module.exports=async function market(request,response){
         callOi:row.call_options?.market_data?.oi??null,
         putOi:row.put_options?.market_data?.oi??null
       }]:[]);
-      const providerPcr=items.find(row=>Number.isFinite(row.pcr))?.pcr;
-      const pair=chain.filter(row=>Number.isFinite(row.callOi)&&Number.isFinite(row.putOi));
-      const totalCalls=pair.reduce((sum,row)=>sum+row.callOi,0);
-      const pcr=providerPcr??(totalCalls>0?pair.reduce((sum,row)=>sum+row.putOi,0)/totalCalls:null);
-      return response.status(200).json({chain,pcr,pcrSource:providerPcr==null?"Computed from paired strikes":"Upstox",receivedAt:new Date().toISOString()});
+      const totals=chain.reduce((sum,row)=>{
+        if(Number.isFinite(row.callOi)&&row.callOi>=0){sum.calls+=row.callOi;sum.callRows++;}
+        if(Number.isFinite(row.putOi)&&row.putOi>=0){sum.puts+=row.putOi;sum.putRows++;}
+        return sum;
+      },{calls:0,puts:0,callRows:0,putRows:0});
+      const pcr=totals.calls>0&&totals.putRows>0?totals.puts/totals.calls:null;
+      return response.status(200).json({chain,pcr,pcrSource:"Total put OI / total call OI for this expiry",
+        pcrPartial:totals.callRows!==chain.length||totals.putRows!==chain.length,receivedAt:new Date().toISOString()});
     }
     const instruments={...keys};
     const requested=query.get("keys");
@@ -81,10 +84,10 @@ module.exports=async function market(request,response){
     const byInstrument=new Map([...Object.values(data),...Object.values(metals)].map(q=>[q.instrument_token,q]));
     const quotes=Object.entries(instruments).flatMap(([symbol,key])=>{
       const q=byInstrument.get(key);
-      if(!q || !Number.isFinite(q.last_price))return [];
+      if(!q || !Number.isFinite(q.last_price) || q.last_price<=0)return [];
       const change=Number.isFinite(q.net_change) && q.prev_close_price>0 ? 100*q.net_change/q.prev_close_price : null;
       const timestamp=Number(q.last_trade_time);
-      return [{symbol,key,price:q.last_price,change,tradeTime:Number.isFinite(timestamp)&&timestamp>0?timestamp:null,contract:q.symbol??null}];
+      return [{symbol,key,price:q.last_price,change,tradeTime:Number.isFinite(timestamp)&&timestamp>=Date.UTC(2000,0,1)?timestamp:null,contract:q.symbol??null}];
     });
     return response.status(200).json({quotes,receivedAt:new Date().toISOString()});
   }catch(error){

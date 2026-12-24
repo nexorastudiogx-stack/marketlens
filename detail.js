@@ -98,7 +98,7 @@ async function fetchChain(){
     if(call!==chainRequest)return;
     pcr=data.pcr;renderMetrics();
     $("chainPcr").textContent="PCR "+num(pcr);
-    $("detailChainNote").textContent=data.chain.length?"Put OI ÷ Call OI · "+date(Date.parse(data.receivedAt))+" IST":"No strikes for this expiry.";
+    $("detailChainNote").textContent=data.chain.length?"Total Put OI ÷ total Call OI · "+date(Date.parse(data.receivedAt))+" IST"+(data.pcrPartial?" · some strike OI missing":""):"No strikes for this expiry.";
     $("detailChainRows").replaceChildren(...data.chain.map(row=>tableRow([num(row.call),row.callOi==null?"—":volume.format(row.callOi),num(row.strike),num(row.put),row.putOi==null?"—":volume.format(row.putOi)])));
   }catch(error){if(call===chainRequest)$("detailChainNote").textContent=error.message;}
 }
