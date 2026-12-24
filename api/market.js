@@ -1,6 +1,7 @@
 "use strict";
 const {load,exchanges}=require("../lib/catalog");
 const {loadCandles}=require("../lib/candles.cjs");
+const {marketMetals}=require("../lib/metals.cjs");
 const keys={
   "NSE:NIFTY":"NSE_INDEX|Nifty 50",
   "NSE:BANKNIFTY":"NSE_INDEX|Nifty Bank",
@@ -54,8 +55,6 @@ module.exports=async function market(request,response){
       return response.status(200).json({chain,receivedAt:new Date().toISOString()});
     }
     const instruments={...keys};
-    if(/^MCX_FO\|\d+$/.test(process.env.UPSTOX_GOLD_KEY||""))instruments["MCX:GOLD1!"]=process.env.UPSTOX_GOLD_KEY;
-    if(/^MCX_FO\|\d+$/.test(process.env.UPSTOX_SILVER_KEY||""))instruments["MCX:SILVER1!"]=process.env.UPSTOX_SILVER_KEY;
     const requested=query.get("keys");
     if(requested){
       const unique=[...new Set(requested.split(","))];
@@ -65,8 +64,16 @@ module.exports=async function market(request,response){
       for(const key of unique)if(files.get(key.split("_")[0])?.has(key))instruments[key]=key;
       if(!Object.keys(instruments).length)return response.status(200).json({quotes:[],receivedAt:new Date().toISOString()});
     }
-    const data=await upstox("/v3/market-quote/quotes",{instrument_key:Object.values(instruments).join(",")},token);
-    const byInstrument=new Map(Object.values(data).map(q=>[q.instrument_token,q]));
+    const quoteSet=selection=>upstox("/v3/market-quote/quotes",{instrument_key:Object.values(selection).join(",")},token);
+    const metalsRequest=requested?Promise.resolve({}):marketMetals().then(async selection=>{
+      const bounded={...selection};
+      if(!Object.keys(bounded).length)return {};
+      const data=await quoteSet(bounded);
+      Object.assign(instruments,bounded);
+      return data;
+    }).catch(()=>({}));
+    const [data,metals]=await Promise.all([quoteSet(instruments),metalsRequest]);
+    const byInstrument=new Map([...Object.values(data),...Object.values(metals)].map(q=>[q.instrument_token,q]));
     const quotes=Object.entries(instruments).flatMap(([symbol,key])=>{
       const q=byInstrument.get(key);
       if(!q || !Number.isFinite(q.last_price))return [];

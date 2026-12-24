@@ -6,8 +6,8 @@ const defaults=[
   ["BSE:SENSEX","Sensex","Indices","BSE_INDEX|SENSEX"],
   ["NSE:RELIANCE","Reliance","Stocks","NSE_EQ|INE002A01018"],
   ["NSE:HDFCBANK","HDFC Bank","Stocks","NSE_EQ|INE040A01034"],
-  ["MCX:GOLD1!","Gold","Metals"],
-  ["MCX:SILVER1!","Silver","Metals"]
+  ["MCX:GOLD1!","Gold Futures","Metals"],
+  ["MCX:SILVER1!","Silver Futures","Metals"]
 ].map(([symbol,name,group,key])=>({symbol,name,group,key}));
 const periods={"1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
 const money=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -142,7 +142,7 @@ function mergeQuotes(previous,quotes){
   const next=new Map();
   for(const quote of quotes){
     const old=previous.get(quote.symbol);
-    next.set(quote.symbol,(old?.tradeTime||0)>(quote.tradeTime||0)?old:quote);
+    next.set(quote.symbol,old?.key===quote.key&&(old?.tradeTime||0)>(quote.tradeTime||0)?old:quote);
   }
   return next;
 }
@@ -162,7 +162,7 @@ function showWatch(){
     btn.onclick=()=>choose(item);
     return btn;
   }));
-  $("summary").replaceChildren(...[defaults[0],defaults[1],defaults[2],defaults[5]].map(item=>{
+  $("summary").replaceChildren(...[defaults[0],defaults[1],defaults[2],defaults[5],defaults[6]].map(item=>{
     const quote=watchData.get(item.symbol);
     const card=el("div",undefined,"metric");
     card.append(el("span",item.name),el("strong",fmt(quote?.price)),el("small",quote?percent(quote.change):"Quote unavailable",cls(quote?.change)));
@@ -277,5 +277,8 @@ pills("exchange",["NSE","BSE","MCX"],exchange,label=>{exchange=label;page=0;if(l
 new ResizeObserver(()=>controls.forEach(place=>place())).observe(document.body);
 updateChart();updateUnderlying();showWatch();showCatalog();
 void refresh();void loadCatalog();
-if(location.protocol!=="file:")setInterval(()=>{if(!document.hidden&&!streaming)void Promise.all([refresh(),refreshCatalogQuotes()]);},15000);
+if(location.protocol!=="file:"){
+  setInterval(()=>{if(!document.hidden&&!streaming)void Promise.all([refresh(),refreshCatalogQuotes()]);},15000);
+  setInterval(()=>{if(!document.hidden&&streaming)void refresh();},300000);
+}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){stopStream();updateStatus();}else{void refresh();syncStream();}});

@@ -16,7 +16,7 @@ The local server bridges the Upstox V3 stream to the browser. It subscribes to t
 
 The catalogue is paginated for NSE, BSE and MCX. It covers the active instruments Upstox publishes, rather than claiming exchange-wide coverage independent of the provider. Search index, stock, futures and individual option contract names. Select an NSE or BSE index or stock in the catalogue to search for its option expiries. MCX option contracts can be browsed and quoted individually when available. Upstox does not offer its option-chain endpoint for MCX.
 
-For fixed gold and silver watchlist cards, optionally set UPSTOX_GOLD_KEY and UPSTOX_SILVER_KEY to the actual MCX futures contract keys. The full TradingView chart uses its default continuous metal symbols for those cards. The real contract named in the quote may differ from the continuous chart.
+The Gold Futures and Silver Futures cards automatically select the nearest unexpired standard MCX contracts from Upstox. Set UPSTOX_GOLD_KEY or UPSTOX_SILVER_KEY only if you want to pin a specific contract. The full TradingView chart uses its default continuous metal symbols for those cards. The real contract named in the quote may differ from the continuous chart.
 
 ## Private deployment
 
