@@ -12,7 +12,7 @@ Open http://127.0.0.1:4187. Open http://127.0.0.1:4187/setup to enter your Analy
 
 On Windows, double-click Open-Market-Lens-Setup.cmd or Start-Market-Lens.cmd. The launcher starts at port 4187 and moves to the next available local port if needed. Use the address it opens or prints. Keep the window open while using the dashboard. You can also set UPSTOX_ACCESS_TOKEN and MARKET_PRIVATE_ACCESS=confirmed directly in your local server environment.
 
-The local server bridges the Upstox V3 stream to the browser. It subscribes to the watchlist, the visible catalogue page, and up to 400 combined instrument keys, including option contracts in the selected chain. It displays quote updates from the provider and falls back to quote snapshots every 15 seconds if the stream is unavailable. Option open interest comes from the option chain snapshot. Vercel API routes support snapshot mode. The WebSocket bridge currently runs only on the local server.
+The local server bridges the Upstox V3 stream to the browser. It subscribes to the watchlist, the visible catalogue page, and up to 400 combined instrument keys, including option contracts in the selected chain. It displays quote updates from the provider and falls back to quote snapshots every 15 seconds if the stream is unavailable. Option open interest comes from the option chain snapshot. Vercel also supports streaming through the authenticated project. The stream reconnects periodically to stay within function duration limits.
 
 The catalogue is paginated for NSE, BSE and MCX. It covers the active instruments Upstox publishes, rather than claiming exchange-wide coverage independent of the provider. Search index, stock, futures and individual option contract names. Select an NSE or BSE index or stock in the catalogue to search for its option expiries. MCX option contracts can be browsed and quoted individually when available. Upstox does not offer its option-chain endpoint for MCX.
 
@@ -20,7 +20,7 @@ For fixed gold and silver watchlist cards, optionally set UPSTOX_GOLD_KEY and UP
 
 ## Private deployment
 
-The project includes Vercel API handlers. Protect all environments that receive credentials and their API endpoints with private access before setting the token and MARKET_PRIVATE_ACCESS=confirmed. Upstox data is for personal use and cannot be redistributed to other users. Do not commit credentials, enable a public live deployment with a personal token, or put the token in browser code.
+The project includes Vercel API handlers. In Vercel Project Settings, set Deployment Protection to Vercel Authentication for All Deployments. Verify that an incognito browser cannot access the production URL or its APIs. Add UPSTOX_ACCESS_TOKEN as a Sensitive environment variable for Production only, then add MARKET_PRIVATE_ACCESS=confirmed to Production and redeploy. Upstox data is for personal use and cannot be redistributed to other users. Do not commit credentials, enable a public live deployment with a personal token, or put the token in browser code.
 
 Market-priced paper fills and historical replay are unavailable in this version. No broker order endpoints are called.
 

@@ -3,5 +3,6 @@
 !.env.example
 .vercel/
 node_modules/
+dist/
 *.log
 *.protected

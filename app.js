@@ -93,7 +93,7 @@ function stopStream(){
   stream?.close();stream=undefined;streamSignature="";streaming=false;
 }
 function syncStream(){
-  if(!feedReady||document.hidden||location.protocol==="file:"||!["localhost","127.0.0.1"].includes(location.hostname))return;
+  if(!feedReady||document.hidden||location.protocol==="file:")return;
   const optionKeys=chain.flatMap(row=>[row.callKey,row.putKey]);
   const keys=[...new Set([...defaults.map(item=>item.key),...Array.from(watchData.values(),q=>q.key),...catalog.map(row=>row.key),...optionKeys].filter(Boolean))].slice(0,400);
   const signature=keys.join(",");
@@ -112,6 +112,7 @@ function syncStream(){
   connection.addEventListener("feed",event=>{
     const state=JSON.parse(event.data).state;
     if(state==="fallback")fallback();
+    if(state==="rollover"&&stream===connection){stopStream();updateStatus();streamRetry=setTimeout(syncStream,900);}
     if(state==="streaming"&&stream===connection){
       streaming=true;updateStatus();
       $("feedNote").textContent="Upstox streaming connected. Last trade times are displayed in the scanner.";

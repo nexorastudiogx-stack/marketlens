@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Private Upstox setup | Market Lens</title><link rel="stylesheet" href="/style.css"></head>
+<body><header class="top"><a class="brand" href="/"><span class="logo" aria-hidden="true">◈</span> Market Lens</a><span class="status">HOSTED SETUP</span></header>
+<main><section class="panel section"><header class="panel-head"><div><p class="kicker">UPSTOX</p><h1>Connect market data</h1></div></header>
+<ol><li>In Vercel, open the Market Lens project. Enable Vercel Authentication for All Deployments in Settings → Deployment Protection.</li><li>Under Settings → Environment Variables, add the Upstox Analytics Token as a Sensitive Production variable named <code>UPSTOX_ACCESS_TOKEN</code>.</li><li>Once all deployment URLs are protected, set <code>MARKET_PRIVATE_ACCESS</code> to <code>confirmed</code> for Production and redeploy.</li></ol>
+<p>This page never asks for the token. Only paste it into Vercel Environment Variables.</p><a class="external" href="/">Open dashboard</a></section></main></body></html>
