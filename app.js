@@ -1,0 +1,280 @@
+"use strict";
+const $=id=>document.getElementById(id);
+const defaults=[
+  ["NSE:NIFTY","Nifty 50","Indices","NSE_INDEX|Nifty 50"],
+  ["NSE:BANKNIFTY","Nifty Bank","Indices","NSE_INDEX|Nifty Bank"],
+  ["BSE:SENSEX","Sensex","Indices","BSE_INDEX|SENSEX"],
+  ["NSE:RELIANCE","Reliance","Stocks","NSE_EQ|INE002A01018"],
+  ["NSE:HDFCBANK","HDFC Bank","Stocks","NSE_EQ|INE040A01034"],
+  ["MCX:GOLD1!","Gold","Metals"],
+  ["MCX:SILVER1!","Silver","Metals"]
+].map(([symbol,name,group,key])=>({symbol,name,group,key}));
+const periods={"1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
+const money=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"});
+const fmt=n=>Number.isFinite(n)?money.format(n):"—";
+const percent=n=>Number.isFinite(n)?(n>0?"+":"")+n.toFixed(2)+"%":"—";
+const time=n=>Number.isFinite(n)?clock.format(n):"—";
+const cls=n=>Number.isFinite(n)?n>=0?"up":"down":"";
+let active=defaults[0], exchange="NSE", period="1D", segment="All", page=0, total=0;
+let watchData=new Map(), scanData=new Map(), catalog=[], catalogRequest=0, refreshRequest=0, expiryRequest=0, chainRequest=0;
+let underlying=defaults[0].key, refreshBusy=false, catalogueReady=false;
+let chain=[], feedReady=false, streaming=false, stream, streamSignature="", streamRetry;
+const controls=[];
+function el(tag,text,className){
+  const node=document.createElement(tag);
+  if(text!==undefined)node.textContent=text;
+  if(className)node.className=className;
+  return node;
+}
+function pills(id,labels,initial,onChange){
+  const tray=$(id);
+  const highlight=el("span",undefined,"pill-highlight");
+  highlight.setAttribute("aria-hidden","true");
+  tray.append(highlight);
+  const buttons=labels.map(label=>{
+    const button=el("button",label);
+    button.type="button";
+    tray.append(button);
+    button.onclick=()=>{select(label);onChange(label);};
+    return button;
+  });
+  function place(){
+    const button=buttons.find(b=>b.getAttribute("aria-pressed")==="true");
+    if(!button?.offsetWidth)return;
+    highlight.style.transform="translateX("+button.offsetLeft+"px)";
+    highlight.style.width=button.offsetWidth+"px";
+  }
+  function select(label){
+    buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.textContent===label)));
+    place();
+  }
+  controls.push(place);
+  select(initial);
+}
+async function api(name,params={}){
+  if(location.protocol==="file:")throw new Error("This file is open directly. Start the app server to load market data.");
+  const response=await fetch("/api/"+name+"?"+new URLSearchParams(params),{cache:"no-store",signal:AbortSignal.timeout(14000)});
+  let data;
+  try{data=await response.json();}catch{throw new Error("The market data server is unavailable.");}
+  if(!response.ok)throw new Error(data.message||"Market data request failed.");
+  return data;
+}
+function tableRow(values){
+  const row=el("tr");
+  for(const value of values){
+    const cell=el("td");
+    if(value instanceof Node)cell.append(value);else cell.textContent=value;
+    row.append(cell);
+  }
+  return row;
+}
+function updateChart(){
+  $("chartName").textContent=active.name;
+  $("chartMarket").textContent=active.symbol.split(":")[0]+" · "+active.group.toUpperCase();
+  const url=new URL("https://www.tradingview.com/chart/");
+  url.searchParams.set("symbol",active.symbol);
+  url.searchParams.set("interval",periods[period]);
+  $("tvLink").href=url.href;
+  window.marketCandles?.show(active.key||watchData.get(active.symbol)?.key,period,active.name);
+}
+function choose(item){
+  active=item;
+  updateChart();showWatch();
+  if(["Stocks","Indices"].includes(item.group)&&item.key){
+    underlying=item.key; resetChain(); updateUnderlying();
+  }
+}
+function updateStatus(){
+  $("feedStatus").textContent=streaming?"UPSTOX STREAM":watchData.size?"UPSTOX SNAPSHOTS":"FEED UNAVAILABLE";
+}
+function stopStream(){
+  clearTimeout(streamRetry);
+  stream?.close();stream=undefined;streamSignature="";streaming=false;
+}
+function syncStream(){
+  if(!feedReady||document.hidden||location.protocol==="file:"||!["localhost","127.0.0.1"].includes(location.hostname))return;
+  const optionKeys=chain.flatMap(row=>[row.callKey,row.putKey]);
+  const keys=[...new Set([...defaults.map(item=>item.key),...Array.from(watchData.values(),q=>q.key),...catalog.map(row=>row.key),...optionKeys].filter(Boolean))].slice(0,400);
+  const signature=keys.join(",");
+  if(!signature||signature===streamSignature)return;
+  stopStream();updateStatus();
+  streamSignature=signature;
+  const url=new URL("/api/stream",location.origin);
+  for(const key of keys)url.searchParams.append("key",key);
+  const connection=new EventSource(url);
+  stream=connection;
+  const fallback=()=>{
+    if(stream!==connection)return;
+    stopStream();updateStatus();
+    streamRetry=setTimeout(syncStream,20000);
+  };
+  connection.addEventListener("feed",event=>{
+    const state=JSON.parse(event.data).state;
+    if(state==="fallback")fallback();
+    if(state==="streaming"&&stream===connection){
+      streaming=true;updateStatus();
+      $("feedNote").textContent="Upstox streaming connected. Last trade times are displayed in the scanner.";
+    }
+  });
+  connection.onerror=fallback;
+  connection.addEventListener("quotes",event=>{
+    const incoming=new Map(JSON.parse(event.data).map(t=>[t.key,t]));
+    for(const item of defaults){
+      const old=watchData.get(item.symbol);
+      const tick=incoming.get(old?.key||item.key);
+      if(tick)watchData.set(item.symbol,{...old,...tick});
+    }
+    for(const row of catalog){
+      const tick=incoming.get(row.key);
+      if(tick)scanData.set(row.key,{...scanData.get(row.key),...tick});
+    }
+    for(const row of chain){
+      const call=incoming.get(row.callKey),put=incoming.get(row.putKey);
+      if(call)row.call=call.price;
+      if(put)row.put=put.price;
+    }
+    showWatch();showCatalog();showChain();
+  });
+}
+function mergeQuotes(previous,quotes){
+  const next=new Map();
+  for(const quote of quotes){
+    const old=previous.get(quote.symbol);
+    next.set(quote.symbol,(old?.tradeTime||0)>(quote.tradeTime||0)?old:quote);
+  }
+  return next;
+}
+function showChain(){
+  $("optionRows").replaceChildren(...chain.map(row=>tableRow([fmt(row.call),row.callOi??"—",fmt(row.strike),fmt(row.put),row.putOi??"—"])));
+}
+function showWatch(){
+  const items=defaults.filter(item=>segment==="All"||segment===item.group);
+  $("watchCount").textContent=items.length+" symbols";
+  $("watchRows").replaceChildren(...items.map(item=>{
+    const btn=el("button",undefined,"watch-row");
+    btn.type="button";btn.setAttribute("aria-current",String(active.symbol===item.symbol));
+    const q=watchData.get(item.symbol);
+    const identity=el("span");identity.append(el("strong",item.name),el("small",q?.contract||item.symbol));
+    const quote=el("span",undefined,"quote");quote.append(el("strong",fmt(q?.price)),el("small",percent(q?.change),cls(q?.change)));
+    btn.append(el("span",item.name.slice(0,2).toUpperCase(),"symbol-mark"),identity,quote);
+    btn.onclick=()=>choose(item);
+    return btn;
+  }));
+  $("summary").replaceChildren(...[defaults[0],defaults[1],defaults[2],defaults[5]].map(item=>{
+    const quote=watchData.get(item.symbol);
+    const card=el("div",undefined,"metric");
+    card.append(el("span",item.name),el("strong",fmt(quote?.price)),el("small",quote?percent(quote.change):"Quote unavailable",cls(quote?.change)));
+    return card;
+  }));
+}
+function showCatalog(){
+  $("scanRows").replaceChildren(...catalog.map(item=>{
+    const q=scanData.get(item.key);
+    const change=el("span",percent(q?.change),cls(q?.change));
+    const button=el("button","Select");
+    button.type="button";
+    button.onclick=()=>{choose({...item,symbol:item.exchange+":"+item.tv});document.querySelector(".chart-panel").scrollIntoView({block:"start"});};
+    return tableRow([item.symbol+" · "+item.name,fmt(q?.price),change,time(q?.tradeTime),button]);
+  }));
+  $("prev").disabled=page===0;
+  $("next").disabled=(page+1)*25>=total;
+  $("pageLabel").textContent=total?(page*25+1)+"–"+Math.min((page+1)*25,total)+" of "+total.toLocaleString("en-IN"):"";
+}
+function updateUnderlying(){
+  const items=new Map();
+  for(const item of [...defaults,...catalog,active]){
+    if(item.key&&["Stocks","Indices"].includes(item.group))items.set(item.key,item.name);
+    if(item.underlying && /^(NSE|BSE)_(EQ|INDEX)\|/.test(item.underlying))items.set(item.underlying,item.name);
+  }
+  if(!items.has(underlying))items.set(underlying,underlying.split("|")[1]);
+  $("chainUnderlying").replaceChildren(...[...items].map(([key,name])=>new Option(name,key)));
+  $("chainUnderlying").value=underlying;
+}
+async function loadCatalog(){
+  const run=++catalogRequest;
+  catalogueReady=false;catalog=[];scanData.clear();total=0;showCatalog();
+  $("catalogNote").textContent="Loading instrument catalogue…";
+  try{
+    const reply=await api("catalog",{exchange,group:$("group").value,q:$("search").value.trim(),page});
+    if(run!==catalogRequest)return;
+    catalogueReady=true;catalog=reply.items;total=reply.total;showCatalog();updateUnderlying();syncStream();
+    $("catalogNote").textContent=total?"Instruments listed in the Upstox catalogue.":"No matching instruments.";
+    await refreshCatalogQuotes();
+  }catch(error){if(run===catalogRequest)$("catalogNote").textContent=error.message;}
+}
+async function refreshCatalogQuotes(){
+  if(!catalogueReady||!catalog.length)return;
+  const run=catalogRequest, keys=catalog.map(item=>item.key).join(",");
+  try{
+    const reply=await api("market",{keys});
+    if(run!==catalogRequest)return;
+    scanData=mergeQuotes(scanData,reply.quotes);showCatalog();
+    $("catalogNote").textContent="Quote snapshot received "+time(Date.parse(reply.receivedAt))+" IST.";
+  }catch(error){
+    if(run!==catalogRequest)return;
+    if(!streaming){scanData.clear();showCatalog();}
+    $("catalogNote").textContent=error.message;
+  }
+}
+async function refresh(){
+  if(refreshBusy || document.hidden)return;
+  refreshBusy=true;
+  const run=++refreshRequest;
+  $("refresh").disabled=true;
+  try{
+    const reply=await api("market");
+    if(run!==refreshRequest)return;
+    watchData=mergeQuotes(watchData,reply.quotes);feedReady=true;showWatch();updateStatus();syncStream();
+    if(!active.key)window.marketCandles?.show(watchData.get(active.symbol)?.key,period,active.name);
+    if(!streaming)$("feedNote").textContent="Snapshot received "+time(Date.parse(reply.receivedAt))+" IST. Last trade times are shown in the scanner.";
+  }catch(error){
+    if(run!==refreshRequest)return;
+    if(!streaming){watchData.clear();showWatch();updateStatus();$("feedNote").textContent=error.message;}
+  }finally{$("refresh").disabled=false;refreshBusy=false;}
+}
+function resetChain(){
+  expiryRequest++;chainRequest++;
+  $("expiry").replaceChildren();
+  chain=[];showChain();syncStream();
+  $("chainNote").textContent="Find expiries for the selected underlying.";
+}
+async function getExpiries(){
+  const run=++expiryRequest;
+  $("chainNote").textContent="Loading listed expiries…";
+  try{
+    const data=await api("market",{action:"expiries",underlying});
+    if(run!==expiryRequest)return;
+    $("expiry").replaceChildren(...data.expiries.map(date=>new Option(date,date)));
+    $("chainNote").textContent=data.expiries.length?"Select an expiry and load the chain.":"No listed contracts returned.";
+  }catch(error){if(run===expiryRequest)$("chainNote").textContent=error.message;}
+}
+$("expiryForm").onsubmit=async event=>{
+  event.preventDefault();
+  if(!$("expiry").value)return;
+  const run=++chainRequest;
+  chain=[];showChain();syncStream();
+  $("chainNote").textContent="Loading option chain…";
+  try{
+    const data=await api("market",{expiry:$("expiry").value,underlying});
+    if(run!==chainRequest)return;
+    chain=data.chain;showChain();syncStream();
+    $("chainNote").textContent=data.chain.length?"Snapshot received "+time(Date.parse(data.receivedAt))+" IST.":"No strikes returned.";
+  }catch(error){if(run===chainRequest)$("chainNote").textContent=error.message;}
+};
+$("chainUnderlying").onchange=event=>{underlying=event.target.value;resetChain();};
+$("getExpiries").onclick=getExpiries;
+$("refresh").onclick=()=>{void Promise.all([refresh(),refreshCatalogQuotes()]);};
+$("group").onchange=()=>{page=0;void loadCatalog();};
+$("prev").onclick=()=>{if(page>0){page--;void loadCatalog();}};
+$("next").onclick=()=>{if((page+1)*25<total){page++;void loadCatalog();}};
+let searchTimer;
+$("search").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=0;void loadCatalog();},260);};
+pills("periods",Object.keys(periods),period,label=>{period=label;updateChart();});
+pills("segments",["All","Indices","Stocks","Metals"],segment,label=>{segment=label;showWatch();});
+pills("exchange",["NSE","BSE","MCX"],exchange,label=>{exchange=label;page=0;if(label==="MCX"&&$("group").value==="Stocks")$("group").value="Futures";void loadCatalog();});
+new ResizeObserver(()=>controls.forEach(place=>place())).observe(document.body);
+updateChart();updateUnderlying();showWatch();showCatalog();
+void refresh();void loadCatalog();
+if(location.protocol!=="file:")setInterval(()=>{if(!document.hidden&&!streaming)void Promise.all([refresh(),refreshCatalogQuotes()]);},15000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopStream();updateStatus();}else{void refresh();syncStream();}});

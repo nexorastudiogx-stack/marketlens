@@ -1,0 +1,35 @@
+# Market Lens
+
+A data-only Indian markets workspace. The current version uses no generated prices, candles, signals or fills.
+
+## Run locally
+
+Use Node.js 22 or later. From this folder, run:
+
+    node server.cjs
+
+Open http://127.0.0.1:4187. Open http://127.0.0.1:4187/setup to enter your Analytics Token in a masked browser field. The token is validated with Upstox. On Windows, the setup page can remember it in OS-protected storage for the current Windows user. Uncheck Remember on this PC for a session-only connection. The launcher opens the dashboard directly when a saved token is available. The public Upstox instrument catalogue can load without a token. The local server binds to 127.0.0.1 only.
+
+On Windows, double-click Open-Market-Lens-Setup.cmd or Start-Market-Lens.cmd. The launcher starts at port 4187 and moves to the next available local port if needed. Use the address it opens or prints. Keep the window open while using the dashboard. You can also set UPSTOX_ACCESS_TOKEN and MARKET_PRIVATE_ACCESS=confirmed directly in your local server environment.
+
+The local server bridges the Upstox V3 stream to the browser. It subscribes to the watchlist, the visible catalogue page, and up to 400 combined instrument keys, including option contracts in the selected chain. It displays quote updates from the provider and falls back to quote snapshots every 15 seconds if the stream is unavailable. Option open interest comes from the option chain snapshot. Vercel API routes support snapshot mode. The WebSocket bridge currently runs only on the local server.
+
+The catalogue is paginated for NSE, BSE and MCX. It covers the active instruments Upstox publishes, rather than claiming exchange-wide coverage independent of the provider. Search index, stock, futures and individual option contract names. Select an NSE or BSE index or stock in the catalogue to search for its option expiries. MCX option contracts can be browsed and quoted individually when available. Upstox does not offer its option-chain endpoint for MCX.
+
+For fixed gold and silver watchlist cards, optionally set UPSTOX_GOLD_KEY and UPSTOX_SILVER_KEY to the actual MCX futures contract keys. The full TradingView chart uses its default continuous metal symbols for those cards. The real contract named in the quote may differ from the continuous chart.
+
+## Private deployment
+
+The project includes Vercel API handlers. Protect all environments that receive credentials and their API endpoints with private access before setting the token and MARKET_PRIVATE_ACCESS=confirmed. Upstox data is for personal use and cannot be redistributed to other users. Do not commit credentials, enable a public live deployment with a personal token, or put the token in browser code.
+
+Market-priced paper fills and historical replay are unavailable in this version. No broker order endpoints are called.
+
+Sources: https://upstox.com/developer/api-documentation/instruments/ and https://upstox.com/developer/api-documentation/api-usage-policy/
+
+
+## Dashboard candles
+
+The chart displays Upstox OHLC data for the selected instrument at hourly, daily, weekly, monthly, and yearly intervals. The yearly view aggregates monthly candles. TradingView Lightweight Charts is used when its CDN loads, with a local canvas fallback that renders the same data if it does not. Pine indicators remain available in the full TradingView chart through the external link. These are candle snapshots, independent of the quote stream.
+
+After updating the app, restart the local server so it loads the candle endpoint. A token from an older version must be entered once in local setup to enable Remember on this PC. If the saved token expires or is revoked, enter a replacement in setup.
+

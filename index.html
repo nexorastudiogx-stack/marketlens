@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12"><title>Market Lens · Indian markets</title>
+<link rel="stylesheet" href="style.css"><script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script><script src="candles.js" defer></script><script src="app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="logo" aria-hidden="true">◈</span> Market Lens</div><nav aria-label="Workspace"><a href="#overview">Overview</a><a href="#scanner">Scanner</a><a href="#options">Option chain</a></nav><span class="status" id="feedStatus" role="status">FEED NOT CONNECTED</span></header>
+<main id="overview">
+<section class="hero"><div><p class="kicker">INDIAN MARKET WORKSPACE</p><h1>Markets at a glance<span>.</span></h1><p>Exchange quotes for NSE and configured MCX contracts.</p></div><button class="primary" type="button" id="refresh">Refresh quotes</button></section>
+<section class="summary" aria-label="Market summary" id="summary"></section>
+<p class="chart-note feed-note" id="feedNote" aria-live="polite"></p>
+<section class="workspace" aria-label="Trading dashboard">
+<article class="panel chart-panel">
+<header class="panel-head"><div><p class="kicker" id="chartMarket">NSE · INDEX</p><h2 id="chartName">NIFTY 50</h2></div><a class="external" id="tvLink" target="_blank" rel="noopener noreferrer">Open in TradingView ↗</a></header>
+<div class="chart-tools"><div class="pills" id="periods" aria-label="Chart timeframe"></div></div>
+<div class="chart-stage candle-stage"><div id="candlePlot" role="img" aria-label="Market candlesticks"></div><div id="chartMessage" class="chart-message" role="status"><p id="chartStatus">Loading market candles…</p><a class="external" href="/setup" id="chartConnect">Connect Upstox</a></div></div>
+<p class="chart-note"><span id="chartSource">Upstox candles</span> · <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" id="chartAttribution">TradingView</a></p>
+</article>
+<aside class="panel watch"><header class="panel-head"><div><p class="kicker">UPSTOX QUOTES</p><h2>Watchlist</h2></div><span class="watch-count" id="watchCount"></span></header><div class="pills" id="segments" aria-label="Watchlist markets"></div><div id="watchRows"></div></aside>
+</section>
+<section id="scanner" class="panel section"><header class="panel-head"><div><p class="kicker">EXCHANGE SNAPSHOTS</p><h2>Market scanner</h2></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search symbols" aria-label="Search symbols"></label></header><div class="catalog-controls"><div class="pills" id="exchange" aria-label="Exchange"></div><label>Instruments <select id="group"><option>Stocks</option><option>Indices</option><option>Options</option><option>Futures</option><option>All</option></select></label></div><p id="catalogNote" class="chart-note" role="status"></p><div class="table-wrap"><table><thead><tr><th>Instrument</th><th>Last price</th><th>Change</th><th>Last trade (IST)</th><th>Chart</th></tr></thead><tbody id="scanRows"></tbody></table></div><div class="pager"><button class="external" id="prev" type="button">Previous</button><span id="pageLabel"></span><button class="external" id="next" type="button">Next</button></div></section>
+<section class="panel section" id="options"><header class="panel-head"><div><p class="kicker">UPSTOX OPTION CHAIN</p><h2>Option chain</h2></div></header><form class="expiry-form" id="expiryForm"><label>Underlying <select id="chainUnderlying"></select></label><button class="external" id="getExpiries" type="button">Find expiries</button><label>Contract expiry <select id="expiry" required></select></label><button class="external" type="submit">Load chain</button></form><p id="chainNote" class="chart-note" role="status">Select a listed expiry date.</p><div class="table-wrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put LTP</th><th>Put OI</th></tr></thead><tbody id="optionRows"></tbody></table></div></section>
+<section class="panel section" id="journal"><header class="panel-head"><div><p class="kicker">PAPER TRADING</p><h2>Paper journal</h2></div></header><p class="chart-note">Paper orders are unavailable until market-priced simulation is connected.</p><div id="journalArchive" hidden></div></section>
+<footer><span>Market Lens</span><span>Prices are provider snapshots. Last trade time and refresh time can differ.</span></footer>
+</main>
+</body></html>
