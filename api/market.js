@@ -1,6 +1,7 @@
 "use strict";
 const {load,exchanges}=require("../lib/catalog");
 const {loadCandles}=require("../lib/candles.cjs");
+const {study}=require("../lib/technicals.cjs");
 const {marketMetals}=require("../lib/metals.cjs");
 const keys={
   "NSE:NIFTY":"NSE_INDEX|Nifty 50",
@@ -30,7 +31,7 @@ module.exports=async function market(request,response){
     if(query.get("action")==="candles"){
       const chart=await loadCandles(query,token,upstox);
       if(!chart)return response.status(400).json({message:"Choose a supported chart symbol and interval."});
-      return response.status(200).json(chart);
+      return response.status(200).json({...chart,analysis:study(chart.candles)});
     }
     const underlying=query.get("underlying")||keys["NSE:NIFTY"];
     if(!/^(NSE|BSE)_(EQ|INDEX)\|[\p{L}\p{N} ._&-]{1,75}$/u.test(underlying))return response.status(400).json({message:"Select an NSE or BSE underlying."});
@@ -52,7 +53,11 @@ module.exports=async function market(request,response){
         callOi:row.call_options?.market_data?.oi??null,
         putOi:row.put_options?.market_data?.oi??null
       }]:[]);
-      return response.status(200).json({chain,receivedAt:new Date().toISOString()});
+      const providerPcr=items.find(row=>Number.isFinite(row.pcr))?.pcr;
+      const pair=chain.filter(row=>Number.isFinite(row.callOi)&&Number.isFinite(row.putOi));
+      const totalCalls=pair.reduce((sum,row)=>sum+row.callOi,0);
+      const pcr=providerPcr??(totalCalls>0?pair.reduce((sum,row)=>sum+row.putOi,0)/totalCalls:null);
+      return response.status(200).json({chain,pcr,pcrSource:providerPcr==null?"Computed from paired strikes":"Upstox",receivedAt:new Date().toISOString()});
     }
     const instruments={...keys};
     const requested=query.get("keys");

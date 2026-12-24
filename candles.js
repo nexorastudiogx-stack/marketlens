@@ -6,14 +6,14 @@
   const source=document.getElementById("chartSource");
   const connect=document.getElementById("chartConnect");
   const attribution=document.getElementById("chartAttribution");
-  let active="", request, chart, canvas, data=[], resolution="1D";
+  let active="", request, chart, candleSeries, canvas, data=[], resolution="1D", overlay=[], overlayLines=[];
   function display(text,canConnect=false){
     status.textContent=text;message.hidden=false;
     connect.hidden=!canConnect;
     source.textContent="Upstox candles";
   }
   function clear(){
-    chart?.remove();chart=undefined;canvas=undefined;plot.replaceChildren();
+    chart?.remove();chart=undefined;candleSeries=undefined;overlayLines=[];canvas=undefined;plot.replaceChildren();
   }
   const number=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
   const ist=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false,month:"short",day:"numeric"});
@@ -43,6 +43,9 @@
       const width=Math.max(1,Math.min(step*.62,14));
       c.fillRect(x-width/2,Math.min(y(bar.open),y(bar.close)),width,Math.max(1,Math.abs(y(bar.open)-y(bar.close))));
     });
+    c.setLineDash([4,4]);c.strokeStyle="#8c83c8";
+    for(const {price} of overlay)if(price>=min&&price<=max){c.beginPath();c.moveTo(xStart,y(price));c.lineTo(right,y(price));c.stroke();}
+    c.setLineDash([]);
     c.fillStyle="#a1acc0";
     const dates=w>620?4:2;
     for(let i=0;i<dates;i++){
@@ -67,7 +70,7 @@
           localization:{timeFormatter:point=>label(point)}
         });
         const series=chart.addSeries(tv.CandlestickSeries,{upColor:"#5bd9c8",downColor:"#f08d9d",borderVisible:false,wickUpColor:"#5bd9c8",wickDownColor:"#f08d9d"});
-        series.setData(data);
+        candleSeries=series;series.setData(data);drawLevels();
         chart.timeScale().fitContent();
         attribution.textContent="Lightweight Charts™ by TradingView";
         return;
@@ -80,7 +83,7 @@
     const id=(key||name)+"|"+period;
     if(id===active&&!message.hidden&&request)return;
     if(id===active&&message.hidden)return;
-    active=id;request?.abort();request=undefined;clear();data=[];
+    active=id;request?.abort();request=undefined;clear();data=[];overlay=[];
     if(location.protocol==="file:"){display("Start the local Market Lens server to load exchange candles.");return;}
     if(!key){display("No Upstox chart key is available for "+name+". Choose a listed contract in the scanner.");return;}
     resolution=period;
@@ -92,14 +95,20 @@
       const response=await fetch(url,{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)]),cache:"no-store"});
       const payload=await response.json();
       if(request!==controller)return;
-      if(!response.ok){display(payload.message||"The quote server could not load candles.",response.status===503||/token|access/i.test(payload.message||""));return;}
-      if(!Array.isArray(payload.candles)||!payload.candles.length){display("Upstox returned no candles for this symbol and interval.");return;}
+      if(!response.ok){const error=payload.message||"The quote server could not load candles.";display(error,response.status===503||/token|access/i.test(error));window.dispatchEvent(new CustomEvent("market-candles",{detail:{period,error}}));return;}
+      if(!Array.isArray(payload.candles)||!payload.candles.length){const error="Upstox returned no candles for this symbol and interval.";display(error);window.dispatchEvent(new CustomEvent("market-candles",{detail:{period,error}}));return;}
       data=payload.candles;
       source.textContent=payload.partial?"Upstox candles · partial history": "Upstox candles";
-      render();message.hidden=true;
+      render();message.hidden=true;window.dispatchEvent(new CustomEvent("market-candles",{detail:{period,analysis:payload.analysis,partial:payload.partial}}));
     }catch{
-      if(request===controller)display("Could not load market candles. Switch timeframe or reload the dashboard.");
+      if(request===controller){const error="Could not load market candles. Switch timeframe or reload the dashboard.";display(error);window.dispatchEvent(new CustomEvent("market-candles",{detail:{period,error}}));}
     }finally{if(request===controller)request=undefined;}
   }
-  window.marketCandles={show};
+  function drawLevels(){
+    if(!candleSeries)return;
+    for(const line of overlayLines)candleSeries.removePriceLine(line);
+    overlayLines=overlay.map(level=>candleSeries.createPriceLine({price:level.price,color:"#8c83c8",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:(level.ratio*100).toFixed(1)+"%"}));
+  }
+  window.marketCandles={show,setLevels(levels){overlay=levels.filter(level=>Number.isFinite(level.price));drawLevels();paint();}};
+
 })();

@@ -33,3 +33,15 @@ The chart displays Upstox OHLC data for the selected instrument at hourly, daily
 
 After updating the app, restart the local server so it loads the candle endpoint. A token from an older version must be entered once in local setup to enable Remember on this PC. If the saved token expires or is revoked, enter a replacement in setup.
 
+
+## Research workspace
+
+Search NSE/BSE names from the home page. Open a symbol for chart, session high/low, option expiries, PCR, fundamentals and headlines where supported by Upstox. Company ratios apply to stocks with an ISIN. Option chain depends on the selected underlying and expiry.
+
+The daily CALL and PUT watchlists rank NSE F&O-eligible underlying stocks by their latest session's percentage move versus the previous close. They are research watchlists and do not rank individual option contracts.
+
+OHLC studies use price alignment with moving averages, a prior range break, RSI and engulfing patterns. Fibonacci levels use the latest available swing. An unfinished candle can change the signal. These rules do not place orders or predict a win rate.
+
+### ChatGPT analysis
+
+Set OPENAI_API_KEY as a Sensitive Production secret after enabling All Deployments protection. The API uses the Responses API with gpt-5-mini by default. Optionally set OPENAI_MODEL to a supported model in the server environment. AI is invoked only when Explain with AI is clicked. The request contains qualitative rule outcomes, without raw Upstox quotes, candles, news, or account data. A separate OpenAI API project and usage quota are required.

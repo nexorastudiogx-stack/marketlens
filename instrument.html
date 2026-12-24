@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12"><title>Instrument research · Market Lens</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script>
+<script src="/candles.js" defer></script><script src="/detail.js" defer></script></head>
+<body>
+<header class="top"><a class="brand" href="/"><span class="logo" aria-hidden="true">◈</span> Market Lens</a><nav aria-label="Research"><a href="/">Overview</a><a href="/#scanner">Scanner</a></nav><a class="external" href="/#stockSearch">Search market ↗</a></header>
+<main>
+<section class="hero detail-hero"><div><p class="kicker" id="instrumentIdentity">INSTRUMENT RESEARCH</p><h1 id="instrumentName">Market research</h1><p id="quoteAsOf" role="status">Loading latest trade information…</p></div><a class="primary" id="tradingView" target="_blank" rel="noopener noreferrer" hidden>Open in TradingView ↗</a></section>
+<section class="summary" id="detailMetrics" aria-label="Instrument market statistics"></section>
+<nav class="research-tabs" aria-label="Instrument views">
+<button type="button" data-section="analysis">Chart &amp; Analysis</button>
+<button type="button" data-section="options">Option Chain</button>
+<button type="button" data-section="fundamentals">Fundamentals</button>
+<button type="button" data-section="news">News</button>
+</nav>
+<section id="analysisPanel" class="research-view">
+<div class="research-grid">
+<article class="panel chart-panel">
+<header class="panel-head"><div><p class="kicker">UPSTOX CANDLES</p><h2>Price chart</h2></div></header>
+<div class="chart-tools"><div class="pills" id="detailPeriods" aria-label="Timeframe"><button data-period="1H" type="button">1H</button><button data-period="1D" type="button">1D</button><button data-period="1W" type="button">1W</button><button data-period="1M" type="button">1M</button><button data-period="1Y" type="button">1Y</button></div><label class="fib-toggle"><input type="checkbox" id="plotFib"> Fibonacci levels</label></div>
+<div class="chart-stage candle-stage"><div id="candlePlot" role="img" aria-label="Instrument candlestick chart"></div><div id="chartMessage" class="chart-message" role="status"><p id="chartStatus">Select a timeframe.</p><a id="chartConnect" class="external" href="/setup" hidden>Connect Upstox</a></div></div>
+<p class="chart-note"><span id="chartSource">Upstox candles</span> · <a id="chartAttribution" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a></p>
+</article>
+<article class="panel research-card">
+<header class="panel-head"><div><p class="kicker">RULE-BASED TECHNICALS</p><h2>Trade setup</h2></div><span id="bias" class="watch-count"></span></header>
+<p id="studyState" class="chart-note" role="status">Loading the indicator snapshot…</p>
+<div id="studyContent" hidden>
+<h3 id="signal"></h3><p id="signalReason"></p>
+<dl class="data-list" id="technicalFacts"></dl>
+<details><summary>How this signal is calculated</summary><p>Trend uses price and two EMAs. A buy or sell setup requires trend alignment and a close beyond the prior range. The engine checks range breaks and engulfing candles. The latest candle may still be forming.</p></details>
+</div>
+</article></div>
+<div class="research-grid secondary">
+<section class="panel research-card"><header class="panel-head"><div><p class="kicker">SWING RETRACEMENT</p><h2>Fibonacci levels</h2></div></header><p id="fibNote" class="chart-note"></p><dl class="data-list" id="fibResults"></dl></section>
+<section class="panel research-card"><header class="panel-head"><div><p class="kicker">OPENAI</p><h2>ChatGPT Research</h2></div><button class="primary" id="aiRun" type="button">Explain with AI</button></header>
+<p id="aiStatus" class="chart-note" role="status">Uses calculated trend and pattern summaries for day trades, short-term setups and long-term context. Raw quotes and candles stay in Market Lens.</p><div id="aiOutput"></div></section>
+</div>
+</section>
+<section id="optionsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX OPTIONS</p><h2>Option chain</h2></div><span class="watch-count" id="chainPcr">PCR —</span></header><label class="expiry-form">Expiry <select id="detailExpiry"></select></label><p class="chart-note" id="detailChainNote" role="status"></p><div class="table-wrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put LTP</th><th>Put OI</th></tr></thead><tbody id="detailChainRows"></tbody></table></div></section>
+<section id="fundamentalsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX COMPANY DATA</p><h2>Fundamentals</h2></div></header><p class="chart-note" id="fundNote" role="status"></p><div class="table-wrap"><table><thead><tr><th>Ratio</th><th>Company</th><th>Sector benchmark</th></tr></thead><tbody id="fundRows"></tbody></table></div></section>
+<section id="newsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX NEWS</p><h2>Latest headlines</h2></div></header><p class="chart-note" id="newsNote" role="status"></p><div id="newsRows"></div></section>
+<footer><span>Market Lens</span><span>Paper research only · Check trade timestamps and candle dates.</span></footer>
+</main></body></html>

@@ -149,22 +149,31 @@ function mergeQuotes(previous,quotes){
 function showChain(){
   $("optionRows").replaceChildren(...chain.map(row=>tableRow([fmt(row.call),row.callOi??"—",fmt(row.strike),fmt(row.put),row.putOi??"—"])));
 }
+function instrumentLink(item,key=item.key){
+  const path=new URL("/instrument",location.href);
+  path.search=new URLSearchParams({key,name:item.name,symbol:item.symbol});
+  return path.href;
+}
 function showWatch(){
   const items=defaults.filter(item=>segment==="All"||segment===item.group);
   $("watchCount").textContent=items.length+" symbols";
   $("watchRows").replaceChildren(...items.map(item=>{
-    const btn=el("button",undefined,"watch-row");
-    btn.type="button";btn.setAttribute("aria-current",String(active.symbol===item.symbol));
     const q=watchData.get(item.symbol);
+    const researchKey=item.key||q?.key;
+    const btn=el(researchKey?"a":"button",undefined,"watch-row");
+    if(researchKey)btn.href=instrumentLink(item,researchKey);
+    else {btn.type="button";btn.onclick=()=>choose(item);}
+    btn.setAttribute("aria-current",String(active.symbol===item.symbol));
     const identity=el("span");identity.append(el("strong",item.name),el("small",q?.contract||item.symbol));
     const quote=el("span",undefined,"quote");quote.append(el("strong",fmt(q?.price)),el("small",percent(q?.change),cls(q?.change)));
     btn.append(el("span",item.name.slice(0,2).toUpperCase(),"symbol-mark"),identity,quote);
-    btn.onclick=()=>choose(item);
     return btn;
   }));
   $("summary").replaceChildren(...[defaults[0],defaults[1],defaults[2],defaults[5],defaults[6]].map(item=>{
     const quote=watchData.get(item.symbol);
-    const card=el("div",undefined,"metric");
+    const researchKey=item.key||quote?.key;
+    const card=el(researchKey?"a":"div",undefined,"metric");
+    if(researchKey)card.href=instrumentLink(item,researchKey);
     card.append(el("span",item.name),el("strong",fmt(quote?.price)),el("small",quote?percent(quote.change):"Quote unavailable",cls(quote?.change)));
     return card;
   }));
@@ -173,9 +182,8 @@ function showCatalog(){
   $("scanRows").replaceChildren(...catalog.map(item=>{
     const q=scanData.get(item.key);
     const change=el("span",percent(q?.change),cls(q?.change));
-    const button=el("button","Select");
-    button.type="button";
-    button.onclick=()=>{choose({...item,symbol:item.exchange+":"+item.tv});document.querySelector(".chart-panel").scrollIntoView({block:"start"});};
+    const button=el("a","Open research ↗","external");
+    button.href=instrumentLink({...item,symbol:item.exchange+":"+item.tv});
     return tableRow([item.symbol+" · "+item.name,fmt(q?.price),change,time(q?.tradeTime),button]);
   }));
   $("prev").disabled=page===0;

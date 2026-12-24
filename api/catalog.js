@@ -13,6 +13,11 @@ module.exports=async function catalogue(request,response){
   try {
     const matches=(await load(exchange)).map(row=>normalize(row,exchange)).filter(row=>row&&
       (group==="All"||row.group===group)&&(!term||[row.symbol,row.name,row.tv].some(value=>value.toLowerCase().includes(term))));
+    if(term){
+      const rank=row=>row.symbol.toLowerCase()===term||row.tv.toLowerCase()===term?0:
+        row.name.toLowerCase()===term?1:row.symbol.toLowerCase().startsWith(term)||row.tv.toLowerCase().startsWith(term)?2:3;
+      matches.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+    }
     return response.status(200).json({items:matches.slice(page*size,(page+1)*size),total:matches.length,page,size});
   } catch {
     return response.status(502).json({message:"Upstox instrument catalogue could not be loaded."});

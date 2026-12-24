@@ -3,14 +3,21 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b12"><title>Market Lens · Indian markets</title>
-<link rel="stylesheet" href="style.css"><script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script><script src="candles.js" defer></script><script src="app.js" defer></script>
+<link rel="stylesheet" href="style.css"><script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script><script src="candles.js" defer></script><script src="app.js" defer></script><script src="discovery.js" defer></script>
 </head>
 <body>
-<header class="top"><div class="brand"><span class="logo" aria-hidden="true">◈</span> Market Lens</div><nav aria-label="Workspace"><a href="#overview">Overview</a><a href="#scanner">Scanner</a><a href="#options">Option chain</a></nav><span class="status" id="feedStatus" role="status">FEED NOT CONNECTED</span></header>
+<header class="top"><div class="brand"><span class="logo" aria-hidden="true">◈</span> Market Lens</div><nav aria-label="Workspace"><a href="#stockSearch">Search</a><a href="#daily-setups">Daily watchlist</a><a href="#scanner">Scanner</a></nav><span class="status" id="feedStatus" role="status">FEED NOT CONNECTED</span></header>
 <main id="overview">
 <section class="hero"><div><p class="kicker">INDIAN MARKET WORKSPACE</p><h1>Markets at a glance<span>.</span></h1><p>Exchange quotes for NSE and configured MCX contracts.</p></div><button class="primary" type="button" id="refresh">Refresh quotes</button></section>
+<section class="panel quick-search" aria-label="Search stocks and indices">
+<label for="stockSearch">Find a stock or index</label><input id="stockSearch" type="search" placeholder="Try Reliance, Nifty 50, or Sensex" autocomplete="off"><p id="searchNote" class="chart-note" role="status">Search NSE and BSE together.</p><ul id="searchResults" class="search-results"></ul>
+</section>
 <section class="summary" aria-label="Market summary" id="summary"></section>
 <p class="chart-note feed-note" id="feedNote" aria-live="polite"></p>
+<section id="daily-setups" class="panel section daily-board"><header class="panel-head"><div><p class="kicker">NSE F&amp;O</p><h2>Daily CALL / PUT watchlist</h2></div><button class="external" type="button" id="rankRefresh">Refresh list</button></header>
+<div class="research-tabs" aria-label="Watchlist side"><button type="button" data-watch="call">Top 20 CALL watch</button><button type="button" data-watch="put">Top 20 PUT watch</button></div>
+<p class="chart-note" id="rankedNote" role="status"></p><p class="chart-note">Ranks underlying shares by the latest session’s move from the previous close. A call or put contract still needs its own expiry, liquidity and risk check.</p>
+<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Stock</th><th>Last price</th><th>Session move</th><th>Reason</th></tr></thead><tbody id="rankedRows"></tbody></table></div></section>
 <section class="workspace" aria-label="Trading dashboard">
 <article class="panel chart-panel">
 <header class="panel-head"><div><p class="kicker" id="chartMarket">NSE · INDEX</p><h2 id="chartName">NIFTY 50</h2></div><a class="external" id="tvLink" target="_blank" rel="noopener noreferrer">Open in TradingView ↗</a></header>
