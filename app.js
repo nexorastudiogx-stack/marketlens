@@ -9,7 +9,7 @@ const defaults=[
   ["MCX:GOLD1!","Gold Futures","Metals"],
   ["MCX:SILVER1!","Silver Futures","Metals"]
 ].map(([symbol,name,group,key])=>({symbol,name,group,key}));
-const periods={"1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
+const periods={"1m":"1","5m":"5","15m":"15","30m":"30","1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
 const money=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"});
 const fmt=n=>Number.isFinite(n)?money.format(n):"—";
@@ -44,6 +44,8 @@ function pills(id,labels,initial,onChange){
     if(!button?.offsetWidth)return;
     highlight.style.transform="translateX("+button.offsetLeft+"px)";
     highlight.style.width=button.offsetWidth+"px";
+    highlight.style.top=button.offsetTop+"px";
+    highlight.style.height=button.offsetHeight+"px";
   }
   function select(label){
     buttons.forEach(button=>button.setAttribute("aria-pressed",String(button.textContent===label)));
