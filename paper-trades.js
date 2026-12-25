@@ -5,7 +5,10 @@
   const currency=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"});
   const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"});
   const money=value=>Number.isFinite(value)?currency.format(value):"—";
-  const profit=(position,price)=>(price-position.entry)*position.units*(position.side==="Long"?1:-1);
+  function profit(position,price){
+    const change=price-position.entry;
+    return change===0?0:change*position.units*(position.side==="Long"?1:-1);
+  }
   const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 
   function mount(request){
