@@ -78,8 +78,13 @@
         const putType=atmStrike===null?"—":selected?"ATM":row.strike>atmStrike?"ITM":"OTM";
         const values=(side,sideGreeks,oi)=>greekMode?greekColumns.map(([name])=>format(sideGreeks?.[name],name==="iv"?currency:precision)):[format(side),format(oi,whole)];
         const tr=node("tr",undefined,selected?"option-atm":"");
-        const calls=values(row.call,row.callGreeks,row.callOi).map(value=>cell("td",value,"side-call"));
-        const puts=values(row.put,row.putGreeks,row.putOi).map(value=>cell("td",value,"side-put"));
+        const makeCells=(values,side)=>values.map((value,index)=>{
+          const valueCell=cell("td",value,side);
+          if(greekMode)valueCell.dataset.label=greekColumns[index][1];
+          return valueCell;
+        });
+        const calls=makeCells(values(row.call,row.callGreeks,row.callOi),"side-call");
+        const puts=makeCells(values(row.put,row.putGreeks,row.putOi),"side-put");
         if(!greekMode)premiumCells.push({row,call:calls[0],put:puts[0]});
         const call=contractCell(row.callKey,"CE",row.strike,callType,underlying,snapshot?.expiry);
         const put=contractCell(row.putKey,"PE",row.strike,putType,underlying,snapshot?.expiry);
@@ -100,8 +105,18 @@
       putMode.setAttribute("aria-pressed",String(side==="put"));
       wrap.scrollLeft=0;
     }
-    prices.onclick=()=>mode(false);greeks.onclick=()=>mode(true);windowSelect.onchange=renderRows;
-    callMode.onclick=()=>showSide("call");putMode.onclick=()=>showSide("put");showSide("call");
+    function animateRows(){
+      if(!matchMedia("(max-width: 720px) and (prefers-reduced-motion: no-preference)").matches)return;
+      body.getAnimations().forEach(animation=>animation.cancel());
+      body.animate([{opacity:.6,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],
+        {duration:180,easing:"ease-out"});
+    }
+    prices.onclick=()=>{if(greekMode){mode(false);animateRows();}};
+    greeks.onclick=()=>{if(!greekMode){mode(true);animateRows();}};
+    windowSelect.onchange=()=>{renderRows();animateRows();};
+    callMode.onclick=()=>{if(wrap.dataset.side!=="call"){showSide("call");animateRows();}};
+    putMode.onclick=()=>{if(wrap.dataset.side!=="put"){showSide("put");animateRows();}};
+    showSide("call");
     mode(false);
     return {
       render(data,name=""){
