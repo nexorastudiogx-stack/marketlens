@@ -89,9 +89,13 @@
       };
       return navigator.locks?navigator.locks.request(storageKey,write):Promise.resolve().then(write);
     }
-    function row(values){
+    function row(values,labels){
       const tr=document.createElement("tr");
-      for(const value of values)tr.append(value instanceof HTMLElement?value:node("td",value));
+      values.forEach((value,index)=>{
+        const cell=value instanceof HTMLElement?value:node("td",value);
+        if(labels[index])cell.dataset.label=labels[index];
+        tr.append(cell);
+      });
       return tr;
     }
     function paintProfit(cell,value){
@@ -109,11 +113,13 @@
         close.setAttribute("aria-label","Square Off "+position.name+" paper position");
         close.onclick=()=>void squareOff(position.id);
         actions.append(close);rowViews.push({position,mark,pnl,close});
-        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.stop),money(position.target),mark,pnl,actions]);
+        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.stop),money(position.target),mark,pnl,actions],
+          ["","Side","Lots / units","Entry","Stop loss","Target","Last premium","Open P&L"]);
       }));
       $("paperClosedRows").replaceChildren(...closed.map(position=>{
         const pnl=node("td","");paintProfit(pnl,profit(position,position.exit));
-        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.exit),position.exitReason||"Manual",pnl]);
+        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.exit),position.exitReason||"Manual",pnl],
+          ["","Side","Lots / units","Entry","Exit","Exit reason","Realized P&L"]);
       }));
       $("paperOpenTable").hidden=!open.length;
       $("paperClosedTable").hidden=!closed.length;

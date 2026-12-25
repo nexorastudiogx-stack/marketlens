@@ -78,9 +78,9 @@ function renderPlan(analysis,loading=false){
   const plan=analysis?.plan;
   paperTrades.setSetup(plan?{plan,signal:analysis.signal,period}:null);
   tradeLevels=plan?[
-    {title:"Entry",price:plan.entry,color:"#7ebdff"},
-    {title:"Stop loss",price:plan.stop,color:"#f08d9d"},
-    {title:"Target",price:plan.target,color:"#64dbc3"}
+    {title:"Entry",price:plan.entry,color:"#6342c1"},
+    {title:"Stop loss",price:plan.stop,color:"#a93655"},
+    {title:"Target",price:plan.target,color:"#247458"}
   ]:[];
   $("planSignal").textContent=loading?"Paper trade levels":(plan?analysis.signal:"Wait");
   $("planNote").textContent=loading?"Checking the "+period+" timeframe…":plan?
