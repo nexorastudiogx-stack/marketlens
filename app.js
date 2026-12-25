@@ -12,6 +12,7 @@ const defaults=[
 const periods={"1m":"1","5m":"5","15m":"15","30m":"30","1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
 const money=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"medium"});
+const sessionDate=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium"});
 const fmt=n=>Number.isFinite(n)?money.format(n):"—";
 const percent=n=>Number.isFinite(n)?(n>0?"+":"")+n.toFixed(2)+"%":"—";
 const time=n=>Number.isFinite(n)?clock.format(n):"—";
@@ -21,6 +22,8 @@ let watchData=new Map(), scanData=new Map(), catalog=[], catalogRequest=0, refre
 let underlying=defaults[0].key, refreshBusy=false, catalogueReady=false;
 let chain=[], feedReady=false, streaming=false, stream, streamSignature="", streamRetry;
 const controls=[];
+const optionTable=window.marketOptionChain.mount($("homeOptionChain"));
+optionTable.render(null);
 function el(tag,text,className){
   const node=document.createElement(tag);
   if(text!==undefined)node.textContent=text;
@@ -132,12 +135,14 @@ function syncStream(){
       const tick=incoming.get(row.key);
       if(tick)scanData.set(row.key,{...scanData.get(row.key),...tick});
     }
+    let optionPriceChanged=false;
     for(const row of chain){
       const call=incoming.get(row.callKey),put=incoming.get(row.putKey);
-      if(call)row.call=call.price;
-      if(put)row.put=put.price;
+      if(call&&row.call!==call.price){row.call=call.price;optionPriceChanged=true;}
+      if(put&&row.put!==put.price){row.put=put.price;optionPriceChanged=true;}
     }
-    showWatch();showCatalog();showChain();
+    showWatch();showCatalog();
+    if(optionPriceChanged)optionTable.refreshPrices();
   });
 }
 function mergeQuotes(previous,quotes){
@@ -148,15 +153,32 @@ function mergeQuotes(previous,quotes){
   }
   return next;
 }
-function showChain(){
-  $("optionRows").replaceChildren(...chain.map(row=>tableRow([fmt(row.call),row.callOi??"—",fmt(row.strike),fmt(row.put),row.putOi??"—"])));
-}
 function instrumentLink(item,key=item.key){
   const path=new URL("/instrument",location.href);
   path.search=new URLSearchParams({key,name:item.name,symbol:item.symbol});
   return path.href;
 }
+function showMarketCondition(){
+  const indices=[defaults[0],defaults[2]].map(item=>({name:item.name,...watchData.get(item.symbol)}));
+  const dates=indices.map(index=>Number.isFinite(index.tradeTime)?sessionDate.format(index.tradeTime):null);
+  const ready=dates[0]&&dates[0]===dates[1]&&indices.every(index=>Number.isFinite(index.change));
+  const threshold=0.2;
+  let bias="Unavailable",reason="Waiting for Nifty 50 and Sensex quotes from the same trading session.",tone="";
+  if(ready){
+    const ahead=indices.every(index=>index.change>=threshold),behind=indices.every(index=>index.change<=-threshold);
+    bias=ahead?"Bullish":behind?"Bearish":"Neutral";
+    tone=ahead?"up":behind?"down":"";
+    const move=ahead?"Both indices are up at least 0.20%.":behind?"Both indices are down at least 0.20%.":"Index moves are mixed or do not both reach 0.20% in the same direction.";
+    reason="Session "+dates[0]+" IST · "+move+" Compared with the previous close.";
+  }
+  const badge=$("marketBias");badge.textContent=bias;badge.className="watch-count "+tone;
+  $("marketReason").textContent=reason;
+  $("marketMoves").replaceChildren(...indices.map(index=>{
+    const item=el("li",index.name+" ");item.append(el("strong",percent(index.change),cls(index.change)));return item;
+  }));
+}
 function showWatch(){
+  showMarketCondition();
   const items=defaults.filter(item=>segment==="All"||segment===item.group);
   $("watchCount").textContent=items.length+" symbols";
   $("watchRows").replaceChildren(...items.map(item=>{
@@ -247,7 +269,7 @@ async function refresh(){
 function resetChain(){
   expiryRequest++;chainRequest++;
   $("expiry").replaceChildren();
-  chain=[];showChain();syncStream();
+  chain=[];optionTable.render(null);syncStream();
   $("chainNote").textContent="Find expiries for the selected underlying.";
 }
 async function getExpiries(){
@@ -257,23 +279,25 @@ async function getExpiries(){
     const data=await api("market",{action:"expiries",underlying});
     if(run!==expiryRequest)return;
     $("expiry").replaceChildren(...data.expiries.map(date=>new Option(date,date)));
-    $("chainNote").textContent=data.expiries.length?"Select an expiry and load the chain.":"No listed contracts returned.";
+    if(data.expiries.length)await loadHomeChain();
+    else $("chainNote").textContent="No listed contracts returned.";
   }catch(error){if(run===expiryRequest)$("chainNote").textContent=error.message;}
 }
-$("expiryForm").onsubmit=async event=>{
-  event.preventDefault();
+async function loadHomeChain(){
   if(!$("expiry").value)return;
   const run=++chainRequest;
-  chain=[];showChain();syncStream();
+  chain=[];optionTable.render(null);syncStream();
   $("chainNote").textContent="Loading option chain…";
   try{
     const data=await api("market",{expiry:$("expiry").value,underlying});
     if(run!==chainRequest)return;
-    chain=data.chain;showChain();syncStream();
-    $("chainNote").textContent=data.chain.length?"Snapshot received "+time(Date.parse(data.receivedAt))+" IST.":"No strikes returned.";
+    chain=data.chain;optionTable.render(data);syncStream();
+    $("chainNote").textContent=data.chain.length?window.marketOptionChain.note(data):"No strikes returned.";
   }catch(error){if(run===chainRequest)$("chainNote").textContent=error.message;}
-};
-$("chainUnderlying").onchange=event=>{underlying=event.target.value;resetChain();};
+}
+$("expiryForm").onsubmit=event=>{event.preventDefault();void loadHomeChain();};
+$("expiry").onchange=loadHomeChain;
+$("chainUnderlying").onchange=event=>{underlying=event.target.value;resetChain();void getExpiries();};
 $("getExpiries").onclick=getExpiries;
 $("refresh").onclick=()=>{void Promise.all([refresh(),refreshCatalogQuotes()]);};
 $("group").onchange=()=>{page=0;void loadCatalog();};
@@ -287,6 +311,12 @@ pills("exchange",["NSE","BSE","MCX"],exchange,label=>{exchange=label;page=0;if(l
 new ResizeObserver(()=>controls.forEach(place=>place())).observe(document.body);
 updateChart();updateUnderlying();showWatch();showCatalog();
 void refresh();void loadCatalog();
+const optionObserver=new IntersectionObserver(entries=>{
+  if(!entries[0]?.isIntersecting)return;
+  optionObserver.disconnect();
+  if(expiryRequest===0)void getExpiries();
+});
+optionObserver.observe($("options"));
 if(location.protocol!=="file:"){
   setInterval(()=>{if(!document.hidden&&!streaming)void Promise.all([refresh(),refreshCatalogQuotes()]);},15000);
   setInterval(()=>{if(!document.hidden&&streaming)void refresh();},300000);
