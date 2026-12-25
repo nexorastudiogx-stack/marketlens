@@ -430,7 +430,7 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
   .quick-search { grid-template-columns: 1fr; gap: 6px; margin-bottom: 10px; }
   .quick-search .chart-note, .search-results { grid-column: 1; }
   .quick-search input, .search input, select, .alert-input, dialog input { font-size: 16px; min-height: 43px; }
-  #scanner .panel-head { display: grid; gap: 12px; }
+  #scanner .panel-head { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
   #scanner .search {
     display: grid;
     grid-template-columns: 20px minmax(0,1fr);
