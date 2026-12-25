@@ -16,6 +16,7 @@ let name=(qs.get("name")||key.split("|")[1]||"Instrument").slice(0,100);
 let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,analysisTimer;
 const loaded=new Set();
 const explanations=new Map();
+let tradeLevels=[];
 function el(tag,text,cls){const elem=document.createElement(tag);if(text!==undefined)elem.textContent=text;if(cls)elem.className=cls;return elem;}
 function tableRow(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
 function facts(container,pairs){
@@ -47,11 +48,11 @@ function renderStudy(analysis,partial){
   $("studyContent").hidden=!analysis;
   $("bias").textContent=analysis?.bias||"";
   fib=analysis?.fib||[];
-  applyFib();
+  renderPlan(analysis);
   $("fibNote").textContent=fib.length?analysis.swing.direction+" from "+num(analysis.swing.low)+" to "+num(analysis.swing.high)+". Uses the last 40 candles or all available candles if fewer.":"No qualifying swing to plot.";
   facts("fibResults",fib.map(level=>[(level.ratio*100).toFixed(1)+"%",num(level.price)]));
   if(!analysis){$("studyState").textContent="Not enough candles for a reliable calculation on this timeframe.";return;}
-  $("studyState").textContent=horizon[period]+" view · "+analysis.bars+" candles · latest "+date(typeof analysis.asOf==="number"?analysis.asOf*1000:analysis.asOf)+(partial?" · partial history":"");
+  $("studyState").textContent=horizon[period]+" view · "+analysis.bars+" closed candles · latest "+date(typeof analysis.asOf==="number"?analysis.asOf*1000:analysis.asOf)+(partial?" · partial history":"");
   $("signal").textContent=analysis.signal;
   $("signal").className=analysis.signal==="Buy setup"?"up":analysis.signal==="Sell setup"?"down":"";
   $("signalReason").textContent=analysis.signal==="Buy setup"?"An uptrend and a break above the prior range agree. A close back inside the range weakens the setup.":
@@ -63,7 +64,22 @@ function renderStudy(analysis,partial){
     ["Range high / low",num(analysis.resistance)+" / "+num(analysis.support)]
   ]);
 }
-function applyFib(){window.marketCandles?.setLevels($("plotFib").checked?fib:[]);}
+function renderPlan(analysis,loading=false){
+  const plan=analysis?.plan;
+  tradeLevels=plan?[
+    {title:"Entry",price:plan.entry,color:"#7ebdff"},
+    {title:"Stop loss",price:plan.stop,color:"#f08d9d"},
+    {title:"Target",price:plan.target,color:"#64dbc3"}
+  ]:[];
+  $("planSignal").textContent=loading?"Paper trade levels":(plan?analysis.signal:"Wait");
+  $("planNote").textContent=loading?"Checking the "+period+" timeframe…":plan?
+    period+" · Entry at breakout close. Stop at the wider of the breakout candle or broken range level. Target at 2× the entry-to-stop distance.":
+    (analysis?"No clear breakout with trend confirmation on "+period+".":"Not enough completed candles to calculate a setup.");
+  $("planLevels").hidden=!plan;
+  facts("planLevels",tradeLevels.map(({title,price})=>[title,"₹"+num(price)]));
+  applyFib();
+}
+function applyFib(){window.marketCandles?.setLevels([...($("plotFib").checked?fib:[]),...tradeLevels]);}
 function chartPeriod(next){
   if(!Object.hasOwn(timeframes,next)||!valid)return;
   period=next;renderIdentity();
@@ -72,6 +88,8 @@ function chartPeriod(next){
   $("studyState").textContent="Loading "+horizon[period].toLowerCase()+" technicals…";
   $("studyContent").hidden=true;$("bias").textContent="";$("fibResults").replaceChildren();
   $("fibNote").textContent="Waiting for candles…";
+  fib=[];
+  renderPlan(null,true);
   window.marketCandles?.show(key,period,name);
 }
 window.addEventListener("market-candles",event=>{
