@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f2ecff"><title>Market Lens · Indian markets</title>
 <link rel="manifest" href="/market-lens.webmanifest"><link rel="apple-touch-icon" href="/market-lens-192.png">
-<link rel="stylesheet" href="style.css"><script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script><script src="app-shell.js" defer></script><script src="candles.js" defer></script><script src="option-chain.js" defer></script><script src="paper-trades.js" defer></script><script src="app.js" defer></script><script src="discovery.js" defer></script>
+<link rel="stylesheet" href="style.css"><script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script><script src="app-shell.js" defer></script><script src="candles.js" defer></script><script src="option-chain.js" defer></script><script src="paper-trades.js" defer></script><script src="setup-scanner.js" defer></script><script src="app.js" defer></script><script src="discovery.js" defer></script>
 </head>
 <body data-page="markets" data-mobile-view="markets">
 <header class="top"><div class="brand"><span class="logo" aria-hidden="true">◈</span> Market Lens</div><nav aria-label="Workspace"><a href="#stockSearch">Search</a><a href="#daily-setups">Daily watchlist</a><a href="#scanner">Scanner</a><a href="#options">Option chain</a></nav><span class="status" id="feedStatus" role="status">FEED NOT CONNECTED</span></header>
@@ -35,7 +35,8 @@
 <div class="scanner-filters"><label>Setup <select id="scanKind"><option value="quotes">Quotes</option><option value="all">All confirmed setups</option><option>Breakout</option><option>Pullback</option><option>Retest</option></select></label>
 <label>Timeframe <select id="scanPeriod" disabled><option>1m</option><option>5m</option><option>15m</option><option>30m</option><option>1H</option><option selected>1D</option><option>1W</option><option>1M</option><option>1Y</option></select></label>
 <button class="external" id="scanRefresh" type="button" hidden>Rescan</button></div>
-<p id="scanScope" class="chart-note" hidden>Scans up to 25 instruments on the current page. Levels use the instrument’s own prices, including premiums for CE and PE contracts.</p>
+<p id="scanScope" class="chart-note" hidden>Scans the NSE and BSE catalogue for the selected instrument type. Results accumulate below using candles completed at the start of the scan. Leave this tab open to continue, or resume later on this browser.</p>
+<progress id="scanProgress" class="scanner-progress" aria-label="NSE and BSE scan progress" hidden></progress>
 <p id="catalogNote" class="chart-note" role="status"></p>
 <div class="table-wrap"><table aria-label="Scanner results"><thead><tr id="scanHead"><th scope="col">Instrument</th><th scope="col">Last price</th><th scope="col">Change</th><th scope="col">Last trade (IST)</th><th scope="col">Chart</th></tr></thead><tbody id="scanRows"></tbody></table></div>
 <div class="pager"><button class="external" id="prev" type="button">Previous</button><span id="pageLabel"></span><button class="external" id="next" type="button">Next</button></div>
