@@ -1,5 +1,5 @@
 "use strict";
-const {keyPattern,instrument,watchlist,technical,explain}=require("../lib/research.cjs");
+const {keyPattern,instrument,watchlist,technical,explain,scanSetups}=require("../lib/research.cjs");
 const {validPeriod}=require("../lib/candles.cjs");
 async function provider(path,params,token){
   const url=new URL(path,"https://api.upstox.com");
@@ -23,9 +23,20 @@ module.exports=async function research(request,response){
   }
   const token=process.env.UPSTOX_ACCESS_TOKEN;
   if(!token||process.env.MARKET_PRIVATE_ACCESS!=="confirmed")return response.status(503).json({message:"Private Upstox feed is not configured."});
-  if(action!=="watchlist"&&(!key||!keyPattern.test(key)))return response.status(400).json({message:"Select a valid instrument."});
+  if(!["watchlist","setups"].includes(action)&&(!key||!keyPattern.test(key)))return response.status(400).json({message:"Select a valid instrument."});
   try{
     if(action==="watchlist")return response.status(200).json(await watchlist(provider,token));
+    if(action==="setups"){
+      const keys=[...new Set(query.getAll("key"))];
+      const kind=query.get("kind")||"all";
+      if(!validPeriod(period)||!["all","Breakout","Pullback","Retest"].includes(kind)){
+        return response.status(400).json({message:"Select a valid setup and timeframe."});
+      }
+      if(!keys.length||keys.length>25||keys.some(value=>!keyPattern.test(value))){
+        return response.status(400).json({message:"Select up to 25 listed instruments for this scan."});
+      }
+      return response.status(200).json(await scanSetups(keys,period,kind,provider,token));
+    }
     if(action==="overview")return response.status(200).json(await instrument(key,provider,token));
     if(action==="technical"){
       const data=await technical(key,period,provider,token);

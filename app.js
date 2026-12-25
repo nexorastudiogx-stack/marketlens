@@ -20,6 +20,7 @@ const cls=n=>Number.isFinite(n)?n>=0?"up":"down":"";
 let active=defaults[0], exchange="NSE", period="1D", segment="All", page=0, total=0;
 let watchData=new Map(), scanData=new Map(), catalog=[], catalogRequest=0, refreshRequest=0, expiryRequest=0, chainRequest=0;
 let underlying=defaults[0].key, refreshBusy=false, catalogueReady=false;
+let setupScan,setupMatches=[];
 let chain=[], feedReady=false, streaming=false, stream, streamSignature="", streamRetry;
 const controls=[];
 const optionTable=window.marketOptionChain.mount($("homeOptionChain"));
@@ -58,9 +59,9 @@ function pills(id,labels,initial,onChange){
   new ResizeObserver(place).observe(tray);
   select(initial);
 }
-async function api(name,params={}){
+async function api(name,params={},signal=AbortSignal.timeout(14000)){
   if(location.protocol==="file:")throw new Error("This file is open directly. Start the app server to load market data.");
-  const response=await fetch("/api/"+name+"?"+new URLSearchParams(params),{cache:"no-store",signal:AbortSignal.timeout(14000)});
+  const response=await fetch("/api/"+name+"?"+new URLSearchParams(params),{cache:"no-store",signal});
   let data;
   try{data=await response.json();}catch{throw new Error("The market data server is unavailable.");}
   if(!response.ok)throw new Error(data.message||"Market data request failed.");
@@ -144,7 +145,8 @@ function syncStream(){
       if(call&&row.call!==call.price){row.call=call.price;optionPriceChanged=true;}
       if(put&&row.put!==put.price){row.put=put.price;optionPriceChanged=true;}
     }
-    showWatch();showCatalog();
+    showWatch();
+    if(!setupMode())showCatalog();
     if(optionPriceChanged)optionTable.refreshPrices();
   });
 }
@@ -207,23 +209,85 @@ function showWatch(){
     return card;
   }));
 }
+function setupMode(){return $("scanKind").value!=="quotes";}
 function showCatalog(){
-  $("scanRows").replaceChildren(...catalog.map(item=>{
-    const q=scanData.get(item.key);
-    const change=el("span",percent(q?.change),cls(q?.change));
+  const setups=setupMode();
+  const labels=setups?["Instrument","Setup","Entry","Stop loss","Target","Chart"]:
+    ["Instrument","Last price","Change","Last trade (IST)","Chart"];
+  if($("scanHead").dataset.mode!==String(setups)){
+    $("scanHead").dataset.mode=String(setups);
+    $("scanHead").replaceChildren(...labels.map(label=>{
+      const heading=el("th",label);heading.scope="col";return heading;
+    }));
+  }
+  const items=setups?setupMatches:catalog;
+  $("scanRows").replaceChildren(...items.map(item=>{
     const button=el("a","Open research ↗","external");
-    button.href=instrumentLink({...item,symbol:item.exchange+":"+item.tv});
+    const url=new URL(instrumentLink({...item,symbol:item.exchange+":"+item.tv}));
+    if(["CE","PE"].includes(item.type))url.searchParams.set("side",item.type);
+    if(setups)url.searchParams.set("period",$("scanPeriod").value);
+    button.href=url.href;
     const identity=el("span",item.symbol,"scanner-symbol");
-    identity.append(el("small",item.name));
-    const row=tableRow([identity,fmt(q?.price),change,time(q?.tradeTime),button]);
-    ["Instrument","Last price","Change","Last trade (IST)","Chart"].forEach((label,index)=>{
+    if(item.name!==item.symbol)identity.append(el("small",item.name));
+    let values;
+    if(setups){
+      const setup=el("span",item.kind+" · "+item.signal,item.signal==="Buy setup"?"up":"down");
+      const confirmed=typeof item.asOf==="number"?time(item.asOf*1000)+" IST":item.asOf;
+      setup.append(el("small",confirmed+(item.partial?" · Partial history":""),"scanner-confirmed"));
+      values=[setup,...["entry","stop","target"].map(field=>"₹"+fmt(item.plan[field]))];
+    }else{
+      const q=scanData.get(item.key);
+      values=[fmt(q?.price),el("span",percent(q?.change),cls(q?.change)),time(q?.tradeTime)];
+    }
+    const row=tableRow([identity,...values,button]);
+    labels.forEach((label,index)=>{
       row.cells[index].dataset.label=label;
     });
     return row;
   }));
   $("prev").disabled=page===0;
   $("next").disabled=(page+1)*25>=total;
-  $("pageLabel").textContent=total?(page*25+1)+"–"+Math.min((page+1)*25,total)+" of "+total.toLocaleString("en-IN"):"";
+  $("pageLabel").textContent=total?(page*25+1)+"–"+Math.min((page+1)*25,total)+" of "+total.toLocaleString("en-IN")+
+    (setups?" instruments":""):"";
+}
+function cancelSetupScan(){
+  setupScan?.abort();
+  setupScan=undefined;
+  setupMatches=[];
+}
+async function scanCatalogSetups(){
+  cancelSetupScan();
+  showCatalog();
+  if(!catalogueReady||!catalog.length){
+    $("scanRefresh").disabled=!catalogueReady||!catalog.length;
+    if(catalogueReady)$("catalogNote").textContent="No matching instruments.";
+    return;
+  }
+  const frame=$("scanPeriod").value, kind=$("scanKind").value;
+  const query=new URLSearchParams({action:"setups",period:frame,kind});
+  for(const item of catalog)query.append("key",item.key);
+  const scan=new AbortController();
+  setupScan=scan;
+  $("scanRefresh").disabled=true;
+  $("catalogNote").textContent="Checking "+catalog.length+" instruments on "+frame+"…";
+  try{
+    const data=await api("research",query,AbortSignal.any([scan.signal,AbortSignal.timeout(55000)]));
+    if(setupScan!==scan)return;
+    const byKey=new Map(catalog.map(item=>[item.key,item]));
+    setupMatches=data.matches.map(match=>({...byKey.get(match.key),...match}));
+    const result=data.checked===0?"Confirmed setups could not be checked.":
+      setupMatches.length?setupMatches.length+" confirmed "+(setupMatches.length===1?"setup":"setups")+" on "+frame+".":
+      "No confirmed "+(kind==="all"?"setups":kind.toLowerCase()+" setups")+" on "+frame+" for the instruments checked.";
+    $("catalogNote").textContent=result+" Checked "+data.checked+" of "+catalog.length+
+      (data.unavailable?" · "+data.unavailable+" unavailable":"")+
+      (data.partial?" · "+data.partial+" with partial history":"")+
+      (data.rateLimited?" · Some Upstox requests were rate-limited.":"");
+    showCatalog();
+  }catch(error){
+    if(setupScan===scan)$("catalogNote").textContent=error.name==="TimeoutError"?"Setup scan timed out. Select Rescan to retry.":error.message;
+  }finally{
+    if(setupScan===scan){setupScan=undefined;$("scanRefresh").disabled=false;}
+  }
 }
 function updateUnderlying(){
   const items=new Map();
@@ -237,6 +301,8 @@ function updateUnderlying(){
 }
 async function loadCatalog(){
   const run=++catalogRequest;
+  cancelSetupScan();
+  $("scanRefresh").disabled=true;
   catalogueReady=false;catalog=[];scanData.clear();total=0;showCatalog();
   $("catalogNote").textContent="Loading instrument catalogue…";
   try{
@@ -244,19 +310,20 @@ async function loadCatalog(){
     if(run!==catalogRequest)return;
     catalogueReady=true;catalog=reply.items;total=reply.total;showCatalog();updateUnderlying();syncStream();
     $("catalogNote").textContent=total?"Instruments listed in the Upstox catalogue.":"No matching instruments.";
-    await refreshCatalogQuotes();
+    if(setupMode())await scanCatalogSetups();
+    else await refreshCatalogQuotes();
   }catch(error){if(run===catalogRequest)$("catalogNote").textContent=error.message;}
 }
 async function refreshCatalogQuotes(){
-  if(!catalogueReady||!catalog.length)return;
+  if(setupMode()||!catalogueReady||!catalog.length)return;
   const run=catalogRequest, keys=catalog.map(item=>item.key).join(",");
   try{
     const reply=await api("market",{keys});
-    if(run!==catalogRequest)return;
+    if(run!==catalogRequest||setupMode())return;
     scanData=mergeQuotes(scanData,reply.quotes);showCatalog();
     $("catalogNote").textContent="Quote snapshot received "+time(Date.parse(reply.receivedAt))+" IST.";
   }catch(error){
-    if(run!==catalogRequest)return;
+    if(run!==catalogRequest||setupMode())return;
     if(!streaming){scanData.clear();showCatalog();}
     $("catalogNote").textContent=error.message;
   }
@@ -312,6 +379,18 @@ $("chainUnderlying").onchange=event=>{underlying=event.target.value;resetChain()
 $("getExpiries").onclick=getExpiries;
 $("refresh").onclick=()=>{void Promise.all([refresh(),refreshCatalogQuotes()]);};
 $("group").onchange=()=>{page=0;void loadCatalog();};
+$("scanKind").onchange=()=>{
+  const enabled=setupMode();
+  $("scanPeriod").disabled=!enabled;
+  $("scanRefresh").hidden=$("scanScope").hidden=!enabled;
+  if(enabled)void scanCatalogSetups();
+  else{
+    cancelSetupScan();showCatalog();
+    if(catalogueReady)$("catalogNote").textContent=total?"Instruments listed in the Upstox catalogue.":"No matching instruments.";
+    void refreshCatalogQuotes();
+  }
+};
+$("scanPeriod").onchange=$("scanRefresh").onclick=scanCatalogSetups;
 $("prev").onclick=()=>{if(page>0){page--;void loadCatalog();}};
 $("next").onclick=()=>{if((page+1)*25<total){page++;void loadCatalog();}};
 let searchTimer;

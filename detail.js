@@ -243,6 +243,6 @@ async function overview(){
   }catch(error){$("quoteAsOf").textContent=error.message;}
 }
 renderIdentity();renderMetrics();showSection("analysis");
-if(valid)chartPeriod(isOption?"5m":"1D");
+if(valid)chartPeriod(Object.hasOwn(timeframes,qs.get("period"))?qs.get("period"):isOption?"5m":"1D");
 else renderStudy(null,false,"Select a valid instrument to load completed candles.");
 void overview();
