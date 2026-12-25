@@ -24,10 +24,7 @@
       if(tab.dataset.view===view)tab.setAttribute("aria-current","page");
       else tab.removeAttribute("aria-current");
     }
-    if(mobile.matches&&moved){
-      if(target&&target!=="overview")document.getElementById(target)?.scrollIntoView({behavior:"instant"});
-      else window.scrollTo({top:0,behavior:"instant"});
-    }
+    if(mobile.matches&&moved)window.scrollTo({top:0,behavior:"instant"});
   }
   addEventListener("hashchange",update);
   update();

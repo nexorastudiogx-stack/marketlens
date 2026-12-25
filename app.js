@@ -55,6 +55,7 @@ function pills(id,labels,initial,onChange){
     place();
   }
   controls.push(place);
+  new ResizeObserver(place).observe(tray);
   select(initial);
 }
 async function api(name,params={}){
@@ -212,7 +213,13 @@ function showCatalog(){
     const change=el("span",percent(q?.change),cls(q?.change));
     const button=el("a","Open research ↗","external");
     button.href=instrumentLink({...item,symbol:item.exchange+":"+item.tv});
-    return tableRow([item.symbol+" · "+item.name,fmt(q?.price),change,time(q?.tradeTime),button]);
+    const identity=el("span",item.symbol,"scanner-symbol");
+    identity.append(el("small",item.name));
+    const row=tableRow([identity,fmt(q?.price),change,time(q?.tradeTime),button]);
+    ["Instrument","Last price","Change","Last trade (IST)","Chart"].forEach((label,index)=>{
+      row.cells[index].dataset.label=label;
+    });
+    return row;
   }));
   $("prev").disabled=page===0;
   $("next").disabled=(page+1)*25>=total;
