@@ -322,6 +322,7 @@ main { max-width: 1344px; padding: 0 26px; margin: auto; }
 .scanner-symbol { font-weight: 750; }
 .scanner-symbol small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
 .scanner-confirmed { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.scanner-progress { display: block; width: 100%; height: 9px; margin-top: 12px; accent-color: var(--violet); }
 .scanner-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
 .scanner-filters label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
 select { max-width: 100%; padding: 8px; }

@@ -10,6 +10,7 @@ const files={"/":["index.html","text/html; charset=utf-8"],"/index.html":["index
 files["/option-chain.js"]=["option-chain.js","text/javascript; charset=utf-8"];
 files["/paper-trades.js"]=["paper-trades.js","text/javascript; charset=utf-8"];
 files["/app-shell.js"]=["app-shell.js","text/javascript; charset=utf-8"];
+files["/setup-scanner.js"]=["setup-scanner.js","text/javascript; charset=utf-8"];
 files["/paper-alerts"]=["paper-alerts.html","text/html; charset=utf-8"];
 files["/paper-alerts.js"]=["paper-alerts.js","text/javascript; charset=utf-8"];
 files["/paper-alerts-sw.js"]=["paper-alerts-sw.js","text/javascript; charset=utf-8"];

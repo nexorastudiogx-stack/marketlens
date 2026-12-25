@@ -1,6 +1,21 @@
 "use strict";
 const {keyPattern,instrument,watchlist,technical,explain,scanSetups}=require("../lib/research.cjs");
 const {validPeriod}=require("../lib/candles.cjs");
+let nextLocalScan=0;
+async function reserveScan(cost){
+  // Reserve at most 1,500 candle calls per 30 minutes, leaving space for chart requests.
+  const now=Date.now(), nextAt=now+cost*1200;
+  if(process.env.VERCEL_ENV==="production"&&process.env.BLOB_STORE_ID){
+    const {writePrivate}=await import("../lib/paper-ledger.mjs");
+    const reservation={nextAt,reservedAt:now};
+    const stored=await writePrivate("market-scanner/api-budget.json",null,current=>
+      current?.nextAt>now?current:reservation);
+    return stored===reservation?0:stored.nextAt;
+  }
+  if(nextLocalScan>now)return nextLocalScan;
+  nextLocalScan=nextAt;
+  return 0;
+}
 async function provider(path,params,token){
   const url=new URL(path,"https://api.upstox.com");
   url.search=new URLSearchParams(params);
@@ -29,13 +44,22 @@ module.exports=async function research(request,response){
     if(action==="setups"){
       const keys=[...new Set(query.getAll("key"))];
       const kind=query.get("kind")||"all";
+      const cutoff=Number(query.get("cutoff"));
       if(!validPeriod(period)||!["all","Breakout","Pullback","Retest"].includes(kind)){
         return response.status(400).json({message:"Select a valid setup and timeframe."});
       }
       if(!keys.length||keys.length>25||keys.some(value=>!keyPattern.test(value))){
         return response.status(400).json({message:"Select up to 25 listed instruments for this scan."});
       }
-      return response.status(200).json(await scanSetups(keys,period,kind,provider,token));
+      if(!Number.isSafeInteger(cutoff)||cutoff<Date.UTC(2022,0,1)||cutoff>Date.now()+60000){
+        return response.status(400).json({message:"Start a new market scan to set its candle cutoff."});
+      }
+      const callsPerInstrument=["1W","1M","1Y"].includes(period)?1:2;
+      const cost=keys.length*callsPerInstrument;
+      const retryAt=await reserveScan(cost);
+      if(retryAt)return response.status(200).json({retryAt});
+      return response.status(200).json({...await scanSetups(keys,period,kind,provider,token,cutoff),
+        nextAt:Date.now()+cost*1200});
     }
     if(action==="overview")return response.status(200).json(await instrument(key,provider,token));
     if(action==="technical"){
