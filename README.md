@@ -44,4 +44,4 @@ OHLC studies use price alignment with moving averages, a prior range break, RSI 
 
 ### AI analysis with Groq
 
-Set GROQ_API_KEY as a Sensitive Production secret after enabling All Deployments protection. Explain with AI uses Groq's GPT-OSS 120B model on demand. The request contains qualitative rule outcomes, without raw Upstox quotes, candles, news, or account data. Groq's free plan applies request and token limits.
+Set GROQ_API_KEY as a Sensitive Production secret after enabling All Deployments protection. Analysis Explained uses Groq's GPT-OSS 120B when the stock analysis view opens or the selected timeframe changes. It reuses recent results for five minutes when available. The request contains qualitative rule outcomes, without raw Upstox quotes, candles, news, or account data. Groq's free plan applies request and token limits.

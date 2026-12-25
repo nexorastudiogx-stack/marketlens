@@ -12,8 +12,9 @@ const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"
 const num=x=>Number.isFinite(x)?value.format(x):"—";
 const date=x=>typeof x==="string"?x:Number.isFinite(x)?clock.format(x):"—";
 let name=(qs.get("name")||key.split("|")[1]||"Instrument").slice(0,100);
-let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,aiRequest=0;
+let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,analysisTimer;
 const loaded=new Set();
+const explanations=new Map();
 function el(tag,text,cls){const elem=document.createElement(tag);if(text!==undefined)elem.textContent=text;if(cls)elem.className=cls;return elem;}
 function tableRow(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
 function facts(container,pairs){
@@ -64,13 +65,8 @@ function renderStudy(analysis,partial){
 function applyFib(){window.marketCandles?.setLevels($("plotFib").checked?fib:[]);}
 function chartPeriod(next){
   if(!Object.hasOwn(timeframes,next)||!valid)return;
-  if(next!==period){
-    aiRequest++;
-    $("aiRun").disabled=false;
-    $("aiOutput").replaceChildren();
-    $("aiStatus").textContent="Explain the current timeframe with the broader market context.";
-  }
   period=next;renderIdentity();
+  scheduleExplanation();
   for(const btn of document.querySelectorAll("[data-period]"))btn.setAttribute("aria-pressed",String(btn.dataset.period===period));
   $("studyState").textContent="Loading "+horizon[period].toLowerCase()+" technicals…";
   $("studyContent").hidden=true;$("bias").textContent="";$("fibResults").replaceChildren();
@@ -141,23 +137,38 @@ function showSection(view){
     btn.setAttribute("aria-pressed",String(selected));
     $(btn.dataset.section+"Panel").hidden=!selected;
   }
+  if(view==="analysis")scheduleExplanation();
+  else clearTimeout(analysisTimer);
   void loadPanel(view);
 }
 for(const btn of document.querySelectorAll("[data-section]"))btn.onclick=()=>showSection(btn.dataset.section);
-$("aiRun").onclick=async()=>{
-  if(!valid)return;
-  const run=++aiRequest;
-  $("aiRun").disabled=true;$("aiOutput").replaceChildren();$("aiStatus").textContent="Checking timeframe signals and preparing an AI explanation…";
+function scheduleExplanation(){
+  clearTimeout(analysisTimer);
+  if(section!=="analysis")return;
+  $("aiOutput").replaceChildren();
+  $("aiOutput").setAttribute("aria-busy",String(valid));
+  $("aiStatus").textContent=valid?"Preparing the "+period+" analysis…":"Select a valid instrument to see analysis.";
+  if(valid)analysisTimer=setTimeout(loadExplanation,350,period);
+}
+async function loadExplanation(frame){
   try{
-    const data=await request("research",{action:"ai",key,period},"POST");
-    if(run!==aiRequest)return;
-    for(const [id,label] of [["summary","Overview"],["dayTrade","Day trade"],["shortTerm","Short-term"],["longTerm","Long-term"],["risks","What could invalidate the setup"]]){
-      const block=el("article",undefined,"ai-note");block.append(el("h3",label),el("p",data.explanation[id]));$("aiOutput").append(block);
+    let cached=explanations.get(frame);
+    if(!cached||Date.now()-cached.at>=300000){
+      const pending=request("research",{action:"ai",key,period:frame},"POST");
+      cached={at:Date.now(),pending};
+      explanations.set(frame,cached);
+      pending.catch(()=>{if(explanations.get(frame)?.pending===pending)explanations.delete(frame);});
     }
-    $("aiStatus").textContent="AI explanation of calculated signals. It can be wrong and does not place orders.";
-  }catch(error){if(run===aiRequest)$("aiStatus").textContent=error.message;}
-  finally{if(run===aiRequest)$("aiRun").disabled=false;}
-};
+    const data=await cached.pending;
+    if(frame!==period||section!=="analysis")return;
+    const fields=[["summary","Setup and reasoning"],["entry","Entry confirmation"],["risks","When the setup breaks"],["dayTrade","Day trade"],["shortTerm","Short term"],["longTerm","Long term"]];
+    $("aiOutput").replaceChildren(...fields.map(([id,label])=>{
+      const block=el("article",undefined,"ai-note");block.append(el("h3",label),el("p",data.explanation[id]));return block;
+    }));
+    $("aiStatus").textContent=frame+" view · Generated "+date(data.generatedAt)+" IST · Paper-trade analysis";
+  }catch(error){if(frame===period&&section==="analysis")$("aiStatus").textContent=error.message;}
+  finally{if(frame===period&&section==="analysis")$("aiOutput").setAttribute("aria-busy","false");}
+}
 async function overview(){
   if(!valid){$("quoteAsOf").textContent="This symbol is invalid. Return to the market search.";return;}
   try{
