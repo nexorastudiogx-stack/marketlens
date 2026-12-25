@@ -14,11 +14,13 @@ const date=x=>typeof x==="string"?x:Number.isFinite(x)?clock.format(x):"—";
 let name=(qs.get("name")||key.split("|")[1]||"Instrument").slice(0,100);
 const side=qs.get("side");
 let isOption=/^(NSE|BSE)_FO\|/.test(key)&&/^(CE|PE)$/.test(side);
+let lotSize=null;
 let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,analysisTimer;
 const loaded=new Set();
 const explanations=new Map();
 const optionTable=window.marketOptionChain.mount($("detailOptionChain"));
 optionTable.render(null);
+const paperTrades=window.marketPaperTrades.mount(request);
 let tradeLevels=[];
 function el(tag,text,cls){const elem=document.createElement(tag);if(text!==undefined)elem.textContent=text;if(cls)elem.className=cls;return elem;}
 function tableRow(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
@@ -44,6 +46,7 @@ function renderIdentity(){
     url.searchParams.set("symbol",symbol);
     url.searchParams.set("interval",timeframes[period]);link.href=url.href;
   }
+  paperTrades.setContract(isOption?{key,name,lotSize,quote:quotes}:null);
 }
 async function request(path,params,method="GET"){
   const response=await fetch("/api/"+path+"?"+new URLSearchParams(params),{method,cache:"no-store",signal:AbortSignal.timeout(method==="POST"?58000:19000)});
@@ -73,6 +76,7 @@ function renderStudy(analysis,partial){
 }
 function renderPlan(analysis,loading=false){
   const plan=analysis?.plan;
+  paperTrades.setSetup(plan?{plan,signal:analysis.signal,period}:null);
   tradeLevels=plan?[
     {title:"Entry",price:plan.entry,color:"#7ebdff"},
     {title:"Stop loss",price:plan.stop,color:"#f08d9d"},
@@ -198,12 +202,14 @@ async function overview(){
   if(!valid){$("quoteAsOf").textContent="This symbol is invalid. Return to the market search.";return;}
   try{
     const data=await request("research",{action:"overview",key});
+    quotes=data.quote;
     if(data.item){
       isOption=data.item.group==="Options";
+      lotSize=data.item.lotSize;
       name=isOption?data.item.symbol:data.item.name;
-      symbol=data.item.exchange+":"+data.item.tv;renderIdentity();
+      symbol=data.item.exchange+":"+data.item.tv;
     }
-    quotes=data.quote;
+    renderIdentity();
     $("quoteAsOf").textContent=quotes?.asOf?"Last trade "+date(quotes.asOf)+" IST":"Exchange quote timestamp unavailable.";
     renderMetrics();
     if(data.options)void primeChain();
