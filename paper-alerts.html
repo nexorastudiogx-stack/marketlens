@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b12"><title>Phone alerts · Market Lens</title>
+<link rel="stylesheet" href="/style.css"><link rel="manifest" href="/market-lens.webmanifest">
+<link rel="apple-touch-icon" href="/market-lens-192.png"><script src="/paper-alerts.js" defer></script>
+</head><body>
+<header class="top"><a class="brand" href="/"><span class="logo" aria-hidden="true">◈</span> Market Lens</a><a class="external" href="/#options">Option chain ↗</a></header>
+<main class="alerts-main">
+  <section class="hero"><div><h1>Phone alerts<span>.</span></h1><p>Get a push notification when a paper trade hits its stop loss or target. The alert shows the exact contract, exit premium, reason and realized P&amp;L.</p></div></section>
+  <section class="panel research-card" aria-labelledby="enableAlertsTitle">
+    <header class="panel-head"><h2 id="enableAlertsTitle">Enable on this device</h2><span class="watch-count" id="alertsState">Off</span></header>
+    <p>On iPhone, open Market Lens in Safari, add it to the Home Screen, then open it from the Home Screen and return to Phone alerts.</p>
+    <label class="alert-label" for="alertPairCode">Pairing code <span>Only for trades opened on another device</span></label>
+    <input id="alertPairCode" class="alert-input" type="text" maxlength="22" spellcheck="false" autocapitalize="none" autocomplete="off">
+    <div class="alert-actions"><button id="alertsEnable" class="primary" type="button">Enable alerts</button><button id="alertsTest" class="external" type="button" disabled>Send test alert</button><button id="alertsDisable" class="external" type="button" disabled>Turn off</button></div>
+    <p class="chart-note" role="status" id="alertsNote"></p>
+  </section>
+  <section class="panel research-card" aria-labelledby="pairAlertsTitle">
+    <header class="panel-head"><h2 id="pairAlertsTitle">Pair another device</h2></header>
+    <p>Generate the code on the browser where you open paper trades. On your phone, sign in to Market Lens, open Phone alerts and paste the code. Each code expires in 10 minutes.</p>
+    <div class="alert-actions"><button id="alertsGenerate" class="external" type="button">Generate pairing code</button><output id="alertGenerated" aria-label="Pairing code" hidden></output><button id="alertsCopy" class="external" type="button" hidden>Copy code</button></div>
+  </section>
+</main></body></html>

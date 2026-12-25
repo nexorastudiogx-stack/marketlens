@@ -5,7 +5,8 @@
   "cleanUrls": true,
   "functions": {
     "api/stream.js":{"maxDuration":60},"api/research.js":{"maxDuration":60},
-    "api/paper-monitor.mjs":{"maxDuration":150,"experimentalTriggers":[{"type":"queue/v2beta","topic":"market-lens-paper-monitor"}]}
+    "api/paper-monitor.mjs":{"maxDuration":150,"experimentalTriggers":[{"type":"queue/v2beta","topic":"market-lens-paper-monitor"}]},
+    "api/paper-notification.mjs":{"maxDuration":60,"experimentalTriggers":[{"type":"queue/v2beta","topic":"market-lens-paper-notifications"}]}
   },
   "headers": [
     {"source":"/(.*)","headers":[

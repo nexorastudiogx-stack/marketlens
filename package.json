@@ -4,5 +4,5 @@
   "private": true,
   "engines": {"node": "22.x"},
   "scripts": {"build":"node scripts/build-vercel.cjs"},
-  "dependencies": {"@vercel/blob":"3.0.1","@vercel/queue":"0.12.1"}
+  "dependencies": {"@vercel/blob":"3.0.1","@vercel/queue":"0.12.1","web-push":"3.6.7"}
 }

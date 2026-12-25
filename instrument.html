@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b12"><title>Instrument research · Market Lens</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="manifest" href="/market-lens.webmanifest"><link rel="apple-touch-icon" href="/market-lens-192.png">
 <script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script>
 <script src="/candles.js" defer></script><script src="/option-chain.js" defer></script><script src="/paper-trades.js" defer></script><script src="/detail.js" defer></script></head>
 <body>
@@ -40,7 +41,7 @@
 <p id="aiStatus" class="chart-note" role="status">Preparing the analysis…</p><div id="aiOutput" aria-busy="true"></div></section>
 </div>
 <section id="paperPositions" class="panel research-card" aria-labelledby="paperPositionsTitle" hidden>
-<header class="panel-head"><h2 id="paperPositionsTitle">Paper positions</h2><span id="paperFeedStatus" class="watch-count">No open positions</span></header>
+<header class="panel-head"><h2 id="paperPositionsTitle">Paper positions</h2><div class="alert-actions"><span id="paperFeedStatus" class="watch-count">No open positions</span><a class="external" href="/paper-alerts">Phone alerts</a></div></header>
 <p class="chart-note" id="paperMonitoring">Checking paper trade monitoring…</p>
 <p id="paperStatus" class="chart-note" role="status"></p>
 <div class="table-wrap" id="paperOpenTable" hidden><table><caption>Open positions</caption><thead><tr><th scope="col">Contract</th><th scope="col">Side</th><th scope="col">Lots / units</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Last premium</th><th scope="col">Open P&amp;L</th><th scope="col">Action</th></tr></thead><tbody id="paperOpenRows"></tbody></table></div>
