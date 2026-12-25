@@ -39,4 +39,8 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:22px 0;color:
 .option-type{font-size:11px;color:var(--muted)}
 .option-type.type-ATM{color:var(--teal);font-weight:750}
 .option-type.type-ITM{color:#b7cafb}
+.option-contract small{display:block;margin-top:3px}
+.option-contract-link{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.option-contract-link:hover{color:var(--ink)}
+.research-tabs button[hidden]{display:none}
 @media(max-width:480px){.option-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.option-metric{min-width:0}.option-table th,.option-table td{padding-inline:7px}}
