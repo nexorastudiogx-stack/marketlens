@@ -43,6 +43,7 @@ export default new QueueClient().handleNodeCallback(async ({id,bucket})=>{
   const end=(bucket+1)*segment;
   await enqueueMonitor(id,end);
   if(end-now<2000)return;
+  console.info("Paper monitor started for the active trading window.");
   const hit=new Map();
   const applyQuotes=async ticks=>{
     for(const tick of ticks){
