@@ -4,8 +4,19 @@ import { QueueClient } from "@vercel/queue";
 import streamModule from "../lib/stream.cjs";
 import { configured, enqueueMonitor, loadLedger, mutateLedger, segment, validLedger } from "../lib/paper-ledger.mjs";
 import { exitReason, closePaper, sessionWake } from "../lib/paper-state.mjs";
+import { enqueuePaperAlerts, loadDevices } from "../lib/paper-push.mjs";
 
 const {serveStream}=streamModule;
+
+async function reconcileAlerts(id,positions,now){
+  const needsAlert=row=>row.closedAt>=now-86400000&&!row.exitAlert&&["Stop loss","Target"].includes(row.exitReason);
+  if(!positions.some(needsAlert))return positions;
+  const devices=await loadDevices(id);
+  const eligible=row=>needsAlert(row)&&devices.some(device=>device.enabledAt<=row.closedAt);
+  if(!positions.some(eligible))return positions;
+  return mutateLedger(id,list=>list.some(eligible)?list.map(row=>eligible(row)?
+    {...row,exitAlert:{pending:true,processed:[]}}:row):list);
+}
 
 async function watchSegment(positions,deadline,receive){
   const keys=[...new Set(positions.map(row=>row.key))];
@@ -33,6 +44,7 @@ export default new QueueClient().handleNodeCallback(async ({id,bucket})=>{
   if(!configured()||!validLedger(id)||!Number.isSafeInteger(bucket))return;
   const now=Date.now();
   const {positions}=await loadLedger(id);
+  await enqueuePaperAlerts(id,await reconcileAlerts(id,positions,now));
   const current=positions.filter(row=>row.closedAt==null);
   if(!current.length)return;
   const wake=sessionWake(now);
@@ -54,16 +66,17 @@ export default new QueueClient().handleNodeCallback(async ({id,bucket})=>{
       }
     }
     if(!hit.size)return;
-    await mutateLedger(id,list=>{
+    const saved=await mutateLedger(id,list=>{
       let changed=false;
       const next=list.map(position=>{
         const match=hit.get(position.id);
         if(!match||position.closedAt!=null)return position;
         changed=true;
-        return closePaper(position,match.tick,match.reason);
+        return {...closePaper(position,match.tick,match.reason),exitAlert:{pending:true,processed:[]}};
       });
       return changed?next:list;
     });
+    await enqueuePaperAlerts(id,saved);
     for(let i=current.length-1;i>=0;i--)if(hit.has(current[i].id))current.splice(i,1);
     hit.clear();
   };
