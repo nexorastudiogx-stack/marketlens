@@ -34,12 +34,12 @@
     const xStart=11,right=w-84,step=(right-xStart)/bars.length;
     for(let i=0;i<=4;i++){
       const value=max+pad-i*(max-min+2*pad)/4, yy=y(value);
-      c.strokeStyle="#25324a";c.beginPath();c.moveTo(xStart,yy);c.lineTo(right,yy);c.stroke();
-      c.fillStyle="#a1acc0";c.fillText(number.format(value),right+6,yy+4);
+      c.strokeStyle="#e8dff1";c.beginPath();c.moveTo(xStart,yy);c.lineTo(right,yy);c.stroke();
+      c.fillStyle="#655776";c.fillText(number.format(value),right+6,yy+4);
     }
     bars.forEach((bar,i)=>{
       const x=xStart+step*(i+.5);
-      c.strokeStyle=c.fillStyle=bar.close>=bar.open?"#5bd9c8":"#f08d9d";
+      c.strokeStyle=c.fillStyle=bar.close>=bar.open?"#1a8263":"#b74864";
       c.beginPath();c.moveTo(x,y(bar.high));c.lineTo(x,y(bar.low));c.stroke();
       const width=Math.max(1,Math.min(step*.62,14));
       c.fillRect(x-width/2,Math.min(y(bar.open),y(bar.close)),width,Math.max(1,Math.abs(y(bar.open)-y(bar.close))));
@@ -48,16 +48,16 @@
     for(const {price,title,color} of overlay){
       if(price<min||price>max)continue;
       const lineY=y(price);
-      c.strokeStyle=color||"#8c83c8";
+      c.strokeStyle=color||"#765bab";
       c.beginPath();c.moveTo(xStart,lineY);c.lineTo(right,lineY);c.stroke();
       if(title){
         const text=title+" "+number.format(price);
-        c.fillStyle="#0b111e";c.fillRect(xStart,lineY-13,c.measureText(text).width+8,13);
+        c.fillStyle="#fdfbff";c.fillRect(xStart,lineY-13,c.measureText(text).width+8,13);
         c.fillStyle=color;c.fillText(text,xStart+4,lineY-2);
       }
     }
     c.setLineDash([]);
-    c.fillStyle="#a1acc0";
+    c.fillStyle="#655776";
     const dates=w>620?4:2;
     for(let i=0;i<dates;i++){
       const index=Math.round(i*(bars.length-1)/(dates-1));
@@ -75,13 +75,13 @@
         const intraday=typeof data[0].time==="number";
         chart=tv.createChart(plot,{
           autoSize:true,
-          layout:{background:{type:"solid",color:"#0b111e"},textColor:"#a1acc0",attributionLogo:true},
-          grid:{vertLines:{color:"#202c3e"},horzLines:{color:"#202c3e"}},
-          rightPriceScale:{borderColor:"#31435d"},
-          timeScale:{timeVisible:intraday,borderColor:"#31435d",...(intraday?{tickMarkFormatter:label}:{})},
+          layout:{background:{type:"solid",color:"#fdfbff"},textColor:"#655776",attributionLogo:true},
+          grid:{vertLines:{color:"#e8dff1"},horzLines:{color:"#e8dff1"}},
+          rightPriceScale:{borderColor:"#d6c8e7"},
+          timeScale:{timeVisible:intraday,borderColor:"#d6c8e7",...(intraday?{tickMarkFormatter:label}:{})},
           localization:{timeFormatter:point=>label(point)}
         });
-        const series=chart.addSeries(tv.CandlestickSeries,{upColor:"#5bd9c8",downColor:"#f08d9d",borderVisible:false,wickUpColor:"#5bd9c8",wickDownColor:"#f08d9d"});
+        const series=chart.addSeries(tv.CandlestickSeries,{upColor:"#1a8263",downColor:"#b74864",borderVisible:false,wickUpColor:"#1a8263",wickDownColor:"#b74864"});
         candleSeries=series;series.setData(data);drawLevels();
         chart.timeScale().fitContent();
         attribution.textContent="Lightweight Charts™ by TradingView";
@@ -124,7 +124,7 @@
       if(!info?.priceRange||!tradePrices.length)return info;
       return {...info,priceRange:{minValue:Math.min(info.priceRange.minValue,...tradePrices),maxValue:Math.max(info.priceRange.maxValue,...tradePrices)}};
     }});
-    overlayLines=overlay.map(level=>candleSeries.createPriceLine({price:level.price,color:level.color||"#8c83c8",
+    overlayLines=overlay.map(level=>candleSeries.createPriceLine({price:level.price,color:level.color||"#765bab",
       lineWidth:level.title?2:1,lineStyle:2,axisLabelVisible:true,title:level.title||(level.ratio*100).toFixed(1)+"%"}));
   }
   window.marketCandles={show,setLevels(levels){overlay=levels.filter(level=>Number.isFinite(level.price));drawLevels();paint();}};
