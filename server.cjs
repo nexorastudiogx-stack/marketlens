@@ -7,6 +7,7 @@ const {serveStream}=require("./lib/stream.cjs");
 const vault=require("./lib/token-vault.cjs");
 const routes={"/api/market":require("./api/market"),"/api/catalog":require("./api/catalog"),"/api/research":require("./api/research")};
 const files={"/":["index.html","text/html; charset=utf-8"],"/index.html":["index.html","text/html; charset=utf-8"],"/app.js":["app.js","text/javascript; charset=utf-8"],"/candles.js":["candles.js","text/javascript; charset=utf-8"],"/instrument":["instrument.html","text/html; charset=utf-8"],"/detail.js":["detail.js","text/javascript; charset=utf-8"],"/discovery.js":["discovery.js","text/javascript; charset=utf-8"],"/style.css":["style.css","text/css; charset=utf-8"],"/setup":["setup.html","text/html; charset=utf-8"],"/setup.js":["setup.js","text/javascript; charset=utf-8"]};
+files["/option-chain.js"]=["option-chain.js","text/javascript; charset=utf-8"];
 const port=Number(process.env.PORT)||4187;
 let boundPort=port;
 const nonce=randomBytes(32).toString("hex");

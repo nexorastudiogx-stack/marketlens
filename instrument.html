@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#080b12"><title>Instrument research · Market Lens</title>
 <link rel="stylesheet" href="/style.css">
 <script src="https://unpkg.com/lightweight-charts@5.0.9/dist/lightweight-charts.standalone.production.js" async></script>
-<script src="/candles.js" defer></script><script src="/detail.js" defer></script></head>
+<script src="/candles.js" defer></script><script src="/option-chain.js" defer></script><script src="/detail.js" defer></script></head>
 <body>
 <header class="top"><a class="brand" href="/"><span class="logo" aria-hidden="true">◈</span> Market Lens</a><nav aria-label="Research"><a href="/">Overview</a><a href="/#scanner">Scanner</a></nav><a class="external" href="/#stockSearch">Search market ↗</a></header>
 <main>
@@ -39,7 +39,7 @@
 <p id="aiStatus" class="chart-note" role="status">Preparing the analysis…</p><div id="aiOutput" aria-busy="true"></div></section>
 </div>
 </section>
-<section id="optionsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX OPTIONS</p><h2>Option chain</h2></div><span class="watch-count" id="chainPcr">PCR —</span></header><label class="expiry-form">Expiry <select id="detailExpiry"></select></label><p class="chart-note" id="detailChainNote" role="status"></p><div class="table-wrap"><table><thead><tr><th>Call LTP</th><th>Call OI</th><th>Strike</th><th>Put LTP</th><th>Put OI</th></tr></thead><tbody id="detailChainRows"></tbody></table></div></section>
+<section id="optionsPanel" class="panel research-view" hidden><header class="panel-head"><h2>Option chain</h2></header><label class="expiry-form">Expiry <select id="detailExpiry"></select></label><p class="chart-note" id="detailChainNote" role="status"></p><div id="detailOptionChain"></div></section>
 <section id="fundamentalsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX COMPANY DATA</p><h2>Fundamentals</h2></div></header><p class="chart-note" id="fundNote" role="status"></p><div class="table-wrap"><table><thead><tr><th>Ratio</th><th>Company</th><th>Sector benchmark</th></tr></thead><tbody id="fundRows"></tbody></table></div></section>
 <section id="newsPanel" class="panel research-view" hidden><header class="panel-head"><div><p class="kicker">UPSTOX NEWS</p><h2>Latest headlines</h2></div></header><p class="chart-note" id="newsNote" role="status"></p><div id="newsRows"></div></section>
 <footer><span>Market Lens</span><span>Paper research only · Check trade timestamps and candle dates.</span></footer>

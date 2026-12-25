@@ -8,7 +8,6 @@ const timeframes={"1m":"1","5m":"5","15m":"15","30m":"30","1H":"60","1D":"D","1W
 const horizon={"1m":"Day trade","5m":"Day trade","15m":"Day trade","30m":"Day trade",
   "1H":"Day trade","1D":"Short-term","1W":"Swing","1M":"Long-term","1Y":"Multi-year"};
 const value=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-const volume=new Intl.NumberFormat("en-IN");
 const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
 const num=x=>Number.isFinite(x)?value.format(x):"—";
 const date=x=>typeof x==="string"?x:Number.isFinite(x)?clock.format(x):"—";
@@ -16,6 +15,8 @@ let name=(qs.get("name")||key.split("|")[1]||"Instrument").slice(0,100);
 let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,analysisTimer;
 const loaded=new Set();
 const explanations=new Map();
+const optionTable=window.marketOptionChain.mount($("detailOptionChain"));
+optionTable.render(null);
 let tradeLevels=[];
 function el(tag,text,cls){const elem=document.createElement(tag);if(text!==undefined)elem.textContent=text;if(cls)elem.className=cls;return elem;}
 function tableRow(values){const tr=el("tr");for(const v of values)tr.append(el("td",v));return tr;}
@@ -106,15 +107,14 @@ async function fetchChain(){
   const expiry=$("detailExpiry").value;
   if(!expiry)return;
   const call=++chainRequest;
-  pcr=null;renderMetrics();$("chainPcr").textContent="PCR —";
-  $("detailChainRows").replaceChildren();$("detailChainNote").textContent="Loading chain…";
+  pcr=null;renderMetrics();optionTable.render(null);
+  $("detailChainNote").textContent="Loading chain…";
   try{
     const data=await request("market",{underlying:key,expiry});
     if(call!==chainRequest)return;
     pcr=data.pcr;renderMetrics();
-    $("chainPcr").textContent="PCR "+num(pcr);
-    $("detailChainNote").textContent=data.chain.length?"Total Put OI ÷ total Call OI · "+date(Date.parse(data.receivedAt))+" IST"+(data.pcrPartial?" · some strike OI missing":""):"No strikes for this expiry.";
-    $("detailChainRows").replaceChildren(...data.chain.map(row=>tableRow([num(row.call),row.callOi==null?"—":volume.format(row.callOi),num(row.strike),num(row.put),row.putOi==null?"—":volume.format(row.putOi)])));
+    optionTable.render(data);
+    $("detailChainNote").textContent=data.chain.length?window.marketOptionChain.note(data):"No strikes for this expiry.";
   }catch(error){if(call===chainRequest)$("detailChainNote").textContent=error.message;}
 }
 async function primeChain(){

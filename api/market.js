@@ -3,6 +3,7 @@ const {load,exchanges}=require("../lib/catalog");
 const {loadCandles,closedCandles}=require("../lib/candles.cjs");
 const {study}=require("../lib/technicals.cjs");
 const {marketMetals}=require("../lib/metals.cjs");
+const {optionSnapshot}=require("../lib/option-chain.cjs");
 const keys={
   "NSE:NIFTY":"NSE_INDEX|Nifty 50",
   "NSE:BANKNIFTY":"NSE_INDEX|Nifty Bank",
@@ -44,23 +45,7 @@ module.exports=async function market(request,response){
       const expiry=query.get("expiry");
       if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return response.status(400).json({message:"Select a contract expiry date."});
       const items=await upstox("/v2/option/chain",{instrument_key:underlying,expiry_date:expiry},token);
-      const chain=items.flatMap(row=>typeof row.strike_price==="number"?[{
-        strike:row.strike_price,
-        call:row.call_options?.market_data?.ltp??null,
-        callKey:row.call_options?.instrument_key??null,
-        put:row.put_options?.market_data?.ltp??null,
-        putKey:row.put_options?.instrument_key??null,
-        callOi:row.call_options?.market_data?.oi??null,
-        putOi:row.put_options?.market_data?.oi??null
-      }]:[]);
-      const totals=chain.reduce((sum,row)=>{
-        if(Number.isFinite(row.callOi)&&row.callOi>=0){sum.calls+=row.callOi;sum.callRows++;}
-        if(Number.isFinite(row.putOi)&&row.putOi>=0){sum.puts+=row.putOi;sum.putRows++;}
-        return sum;
-      },{calls:0,puts:0,callRows:0,putRows:0});
-      const pcr=totals.calls>0&&totals.putRows>0?totals.puts/totals.calls:null;
-      return response.status(200).json({chain,pcr,pcrSource:"Total put OI / total call OI for this expiry",
-        pcrPartial:totals.callRows!==chain.length||totals.putRows!==chain.length,receivedAt:new Date().toISOString()});
+      return response.status(200).json({...optionSnapshot(items),receivedAt:new Date().toISOString()});
     }
     const instruments={...keys};
     const requested=query.get("keys");
@@ -85,7 +70,8 @@ module.exports=async function market(request,response){
     const quotes=Object.entries(instruments).flatMap(([symbol,key])=>{
       const q=byInstrument.get(key);
       if(!q || !Number.isFinite(q.last_price) || q.last_price<=0)return [];
-      const change=Number.isFinite(q.net_change) && q.prev_close_price>0 ? 100*q.net_change/q.prev_close_price : null;
+      const previous=q.prev_close_price>0?q.prev_close_price:Number.isFinite(q.net_change)?q.last_price-q.net_change:null;
+      const change=previous>0?100*(q.last_price/previous-1):null;
       const timestamp=Number(q.last_trade_time);
       return [{symbol,key,price:q.last_price,change,tradeTime:Number.isFinite(timestamp)&&timestamp>=Date.UTC(2000,0,1)?timestamp:null,contract:q.symbol??null}];
     });
