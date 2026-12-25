@@ -321,6 +321,9 @@ main { max-width: 1344px; padding: 0 26px; margin: auto; }
 .search input { width: min(24vw,175px); padding: 8px; font-size: 13px; }
 .scanner-symbol { font-weight: 750; }
 .scanner-symbol small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.scanner-confirmed { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.scanner-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
+.scanner-filters label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
 select { max-width: 100%; padding: 8px; }
 .catalog-controls label, .expiry-form label, .option-toolbar label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
 .table-wrap { max-width: 100%; margin-top: 10px; overflow: auto; border-radius: 12px; }
@@ -473,14 +476,16 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
   .fib-toggle input { width: 18px; height: 18px; }
   .catalog-controls, .option-toolbar { display: grid; grid-template-columns: minmax(0,1fr); }
   #expiryForm { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 9px; }
-  .catalog-controls label, .expiry-form label, label.expiry-form, .option-toolbar label {
+  .scanner-filters { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 8px; }
+  .scanner-filters button { grid-column: 1/-1; width: 100%; }
+  .scanner-filters label, .catalog-controls label, .expiry-form label, label.expiry-form, .option-toolbar label {
     display: grid;
     grid-template-columns: minmax(0,1fr);
     gap: 5px;
     min-width: 0;
     font-weight: 650;
   }
-  .catalog-controls select, .expiry-form select, .option-toolbar select {
+  .scanner-filters select, .catalog-controls select, .expiry-form select, .option-toolbar select {
     width: 100%;
     min-width: 0;
     max-width: 100%;
@@ -512,8 +517,8 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
     background: #fcf9ff;
   }
   #scanner tbody td { padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
-  #scanner tbody td:nth-child(1), #scanner tbody td:nth-child(5) { grid-column: 1/-1; }
-  #scanner tbody td:nth-child(n+2):nth-child(-n+4)::before {
+  #scanner tbody td:first-child, #scanner tbody td:last-child, #scanner tbody td[data-label="Setup"] { grid-column: 1/-1; }
+  #scanner tbody td:not(:first-child):not(:last-child)::before {
     display: block;
     content: attr(data-label);
     color: var(--muted);
