@@ -29,12 +29,13 @@
 <div id="studyContent" hidden>
 <h3 id="signal"></h3><p id="signalReason"></p>
 <dl class="data-list" id="technicalFacts"></dl>
-<details><summary>How this signal is calculated</summary><p>Trend uses price and two EMAs. A buy or sell setup requires trend alignment and a close beyond the prior range. The engine checks range breaks and engulfing candles. The latest candle may still be forming.</p></details>
+<details><summary>How this signal is calculated</summary><p>Trend uses price and two EMAs. A buy or sell setup requires trend alignment and a completed candle beyond the prior range. The engine also checks for engulfing candles. The chart can show a candle that is still forming.</p></details>
 </div>
 </article></div>
 <div class="research-grid secondary">
 <section class="panel research-card"><header class="panel-head"><div><p class="kicker">SWING RETRACEMENT</p><h2>Fibonacci levels</h2></div></header><p id="fibNote" class="chart-note"></p><dl class="data-list" id="fibResults"></dl></section>
 <section class="panel research-card"><header class="panel-head"><h2>Analysis Explained</h2></header>
+<div class="paper-plan"><h3 id="planSignal">Paper trade levels</h3><p id="planNote" class="chart-note" role="status">Checking the selected timeframe…</p><dl id="planLevels" class="data-list" hidden></dl></div>
 <p id="aiStatus" class="chart-note" role="status">Preparing the analysis…</p><div id="aiOutput" aria-busy="true"></div></section>
 </div>
 </section>
