@@ -3,5 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "engines": {"node": "22.x"},
-  "scripts": {"build":"node scripts/build-vercel.cjs"}
+  "scripts": {"build":"node scripts/build-vercel.cjs"},
+  "dependencies": {"@vercel/blob":"3.0.1","@vercel/queue":"0.12.1"}
 }
