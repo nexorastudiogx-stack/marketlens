@@ -43,4 +43,13 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:22px 0;color:
 .option-contract-link{color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .option-contract-link:hover{color:var(--ink)}
 .research-tabs button[hidden]{display:none}
+.paper-availability{margin:0 0 10px}
+#paperPositions{scroll-margin-top:84px}
+#paperPositions .table-wrap[hidden]{display:none}
+#paperPositions caption{text-align:left;margin-bottom:7px;font-weight:700}
+#paperPositions td small{display:block;color:var(--muted);font-size:11px}
+#paperDialog h2,#paperDialog dl{margin:0}
+.paper-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#paperError{color:var(--down)}
+#paperError:empty,#paperStatus:empty{display:none}
 @media(max-width:480px){.option-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.option-metric{min-width:0}.option-table th,.option-table td{padding-inline:7px}}
