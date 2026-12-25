@@ -9,6 +9,13 @@
     const change=price-position.entry;
     return change===0?0:change*position.units*(position.side==="Long"?1:-1);
   }
+  function trigger(position,quote){
+    if(!Number.isFinite(quote.tradeTime)||quote.tradeTime<=position.openedAt)return null;
+    const long=position.side==="Long";
+    if(long?quote.price<=position.stop:quote.price>=position.stop)return "Stop loss";
+    if(long?quote.price>=position.target:quote.price<=position.target)return "Target";
+    return null;
+  }
   const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
 
   function mount(request){
@@ -26,8 +33,8 @@
     }
     function change(transform){
       const write=()=>{
-        const next=transform(read());
-        localStorage.setItem(storageKey,JSON.stringify(next));
+        const current=read(),next=transform(current);
+        if(next!==current)localStorage.setItem(storageKey,JSON.stringify(next));
         positions=next;render();syncFeed();
       };
       return navigator.locks?navigator.locks.request(storageKey,write):Promise.resolve().then(write);
@@ -42,6 +49,7 @@
       cell.className=value>0?"up":value<0?"down":"";
     }
     function render(){
+      if(!dialog)return;
       const open=positions.filter(position=>position.closedAt==null);
       const closed=positions.filter(position=>position.closedAt!=null);
       rowViews=[];
@@ -55,13 +63,14 @@
       }));
       $("paperClosedRows").replaceChildren(...closed.map(position=>{
         const pnl=node("td","");paintProfit(pnl,profit(position,position.exit));
-        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.exit),pnl]);
+        return row([position.name,position.side,position.lots+" / "+position.units,money(position.entry),money(position.exit),position.exitReason||"Manual",pnl]);
       }));
       $("paperOpenTable").hidden=!open.length;
       $("paperClosedTable").hidden=!closed.length;
       renderMarks();
     }
     function renderMarks(){
+      if(!dialog)return;
       $("paperFeedStatus").textContent=rowViews.length?(streaming?"Upstox stream":"Upstox snapshots"):"No open positions";
       for(const {position,mark,pnl,close} of rowViews){
         const quote=quotes.get(position.key);
@@ -72,17 +81,25 @@
       }
     }
     function receive(entries){
+      const exits=new Map();
+      const open=positions.filter(position=>position.closedAt==null);
       for(const quote of entries){
         const previous=quotes.get(quote.key);
         if(!Number.isFinite(quote.price)||quote.price<=0||(previous?.tradeTime||0)>(quote.tradeTime||0))continue;
         quotes.set(quote.key,quote);
+        for(const position of open){
+          if(position.key!==quote.key||exits.has(position.id))continue;
+          const reason=trigger(position,quote);
+          if(reason)exits.set(position.id,{quote,reason});
+        }
       }
       renderMarks();
+      if(exits.size)void closePositions(exits);
     }
     const openKeys=()=>[...new Set(positions.filter(position=>position.closedAt==null).map(position=>position.key))];
     async function refreshQuotes(){
       const keys=openKeys();
-      if(!contract||!keys.length||refreshing||document.hidden)return;
+      if(!keys.length||refreshing)return;
       refreshing=true;
       try{
         const requests=[];
@@ -96,12 +113,13 @@
     }
     function syncFeed(){
       const keys=openKeys(),next=keys.join(",");
-      if(!contract||next===signature||document.hidden)return;
+      if(next===signature)return;
       stopFeed();
       if(!keys.length)return;
       signature=next;
       void refreshQuotes();
       const params=new URLSearchParams(keys.slice(0,400).map(key=>["key",key]));
+      params.set("ticks","all");
       const connection=new EventSource("/api/stream?"+params);
       stream=connection;
       const restart=delay=>{
@@ -114,19 +132,34 @@
         if(state==="streaming"){streaming=true;renderMarks();}
         if(state==="rollover"||state==="fallback")restart(state==="rollover"?1000:15000);
       });
-      connection.addEventListener("quotes",event=>receive(JSON.parse(event.data)));
+      connection.addEventListener("quotes",event=>{if(stream===connection)receive(JSON.parse(event.data));});
       connection.onerror=()=>restart(15000);
     }
     async function squareOff(id){
       const open=positions.find(position=>position.id===id&&position.closedAt==null);
       const mark=quotes.get(open?.key);
       if(!mark)return;
+      await closePositions(new Map([[id,{quote:mark,reason:"Manual"}]]));
+    }
+    async function closePositions(exits){
+      const closed=[];
       try{
-        await change(list=>list.map(position=>position.id===id&&position.closedAt==null?
-          {...position,exit:mark.price,exitQuoteTime:mark.tradeTime,closedAt:Date.now()}:position));
-        const closed=positions.find(position=>position.id===id);
-        if(closed)notice.textContent="Squared off at "+money(closed.exit)+". Realized P&L "+money(profit(closed,closed.exit))+".";
-      }catch{notice.textContent="This browser could not save the square-off.";}
+        await change(list=>{
+          const next=list.map(position=>{
+            const order=exits.get(position.id);
+            if(!order||position.closedAt!=null)return position;
+            const result={...position,exit:order.quote.price,exitQuoteTime:order.quote.tradeTime,
+              exitReason:order.reason,closedAt:Date.now()};
+            closed.push(result);return result;
+          });
+          return closed.length?next:list;
+        });
+        if(notice&&closed.length){
+          const first=closed[0];
+          notice.textContent=first.exitReason+" · "+first.name+" squared off at "+money(first.exit)+
+            ". Realized P&L "+money(profit(first,first.exit))+"."+(closed.length>1?" "+closed.length+" positions closed.":"");
+        }
+      }catch{if(notice)notice.textContent="This browser could not save the square-off.";}
     }
     function available(){
       button.hidden=!contract;$("paperPositions").hidden=!contract;
@@ -139,7 +172,7 @@
       const units=Number($("paperLots").value)*ticket.lotSize;
       $("paperUnits").textContent=ticket.lotSize+" units per lot · "+(Number.isSafeInteger(units)&&units>0?units+" units total":"Choose a valid lot count");
     }
-    button.onclick=()=>{
+    function openTicket(){
       if(button.disabled)return;
       ticket={...contract,...setup.plan,side:setup.signal==="Buy setup"?"Long":"Short",period:setup.period};
       $("paperContract").textContent=ticket.name+" · "+ticket.side+" · "+ticket.period;
@@ -147,10 +180,8 @@
         const entry=document.createElement("div");entry.append(node("dt",label),node("dd",money(price)));return entry;
       }));
       $("paperLots").value="1";$("paperError").textContent="";showUnits();dialog.showModal();$("paperLots").focus();
-    };
-    $("paperLots").oninput=showUnits;
-    $("paperCancel").onclick=()=>dialog.close();
-    form.onsubmit=async event=>{
+    }
+    async function submitTicket(event){
       event.preventDefault();
       const submit=form.querySelector('button[type="submit"]');
       if(!ticket||submit.disabled)return;
@@ -166,23 +197,26 @@
         $("paperPositions").scrollIntoView({block:"start"});
       }catch{$("paperError").textContent="This browser could not save the paper position.";}
       finally{submit.disabled=false;}
-    };
+    }
+    if(dialog){
+      button.onclick=openTicket;
+      $("paperLots").oninput=showUnits;
+      $("paperCancel").onclick=()=>dialog.close();
+      form.onsubmit=submitTicket;
+    }
     addEventListener("storage",event=>{
       if(event.key!==storageKey)return;
       positions=read();render();syncFeed();
     });
-    document.addEventListener("visibilitychange",()=>{
-      if(document.hidden){stopFeed();renderMarks();}
-      else syncFeed();
-    });
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncFeed();void refreshQuotes();}});
+    addEventListener("pagehide",stopFeed);
+    addEventListener("pageshow",syncFeed);
     setInterval(()=>{if(!streaming||openKeys().length>400)void refreshQuotes();},12000);
-    positions=read();render();
+    positions=read();render();syncFeed();
     return {
       setContract(value){
         contract=value;available();
         if(value?.quote)receive([{key:value.key,price:value.quote.price,tradeTime:value.quote.asOf}]);
-        if(value)syncFeed();
-        else stopFeed();
       },
       setSetup(value){setup=value;available();}
     };
