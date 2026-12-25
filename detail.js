@@ -54,27 +54,48 @@ async function request(path,params,method="GET"){
   if(!response.ok)throw new Error(data.message||"Data could not be loaded.");
   return data;
 }
-function renderStudy(analysis,partial){
+function renderStudy(analysis,partial,error){
   $("studyContent").hidden=!analysis;
   $("bias").textContent=analysis?.bias||"";
   fib=analysis?.fib||[];
-  renderPlan(analysis);
+  renderPlan(analysis,false,error);
   $("fibNote").textContent=fib.length?analysis.swing.direction+" from "+num(analysis.swing.low)+" to "+num(analysis.swing.high)+". Uses the last 40 candles or all available candles if fewer.":"No qualifying swing to plot.";
   facts("fibResults",fib.map(level=>[(level.ratio*100).toFixed(1)+"%",num(level.price)]));
-  if(!analysis){$("studyState").textContent="Not enough candles for a reliable calculation on this timeframe.";return;}
+  if(!analysis){$("studyState").textContent=error||"Not enough completed candles on this timeframe.";return;}
   $("studyState").textContent=horizon[period]+" view · "+analysis.bars+" closed candles · latest "+date(typeof analysis.asOf==="number"?analysis.asOf*1000:analysis.asOf)+(partial?" · partial history":"");
   $("signal").textContent=analysis.signal;
   $("signal").className=analysis.signal==="Buy setup"?"up":analysis.signal==="Sell setup"?"down":"";
-  $("signalReason").textContent=analysis.signal==="Buy setup"?"An uptrend and a break above the prior range agree. A close back inside the range weakens the setup.":
-    analysis.signal==="Sell setup"?"A downtrend and a break below the prior range agree. A close back inside the range weakens the setup.":
-    "Trend and a confirmed range break do not currently align for this timeframe.";
+  $("signalReason").textContent=analysis.plan?setupReason(analysis):waitReason(analysis);
   facts("technicalFacts",[
     ["Chart patterns",analysis.patterns.join(" · ")||"No tracked pattern detected"],["RSI (14)",num(analysis.momentum)],
     ["EMA "+analysis.shortWindow+" / "+analysis.longWindow,num(analysis.fast)+" / "+num(analysis.slow)],
     ["Range high / low",num(analysis.resistance)+" / "+num(analysis.support)]
   ]);
 }
-function renderPlan(analysis,loading=false){
+function waitReason(analysis){
+  const alternatives=" No pullback or retest confirmed on the latest completed candle.";
+  switch(analysis.waitReason){
+    case "invalid-levels":
+      return "A pattern qualified, but its entry, stop and target did not form valid positive prices.";
+    case "above-resistance-required":
+      return "Bullish trend. The last close of ₹"+num(analysis.lastClose)+" did not break above ₹"+num(analysis.resistance)+"."+alternatives;
+    case "below-support-required":
+      return "Bearish trend. The last close of ₹"+num(analysis.lastClose)+" did not break below ₹"+num(analysis.support)+"."+alternatives;
+    default:
+      return "Trend is neutral. Close ₹"+num(analysis.lastClose)+", fast EMA ₹"+num(analysis.fast)+
+        " and slow EMA ₹"+num(analysis.slow)+" did not align. All three setups require a directional trend.";
+  }
+}
+function setupReason(analysis){
+  const direction=analysis.signal==="Buy setup"?"above":"below";
+  const level="₹"+num(analysis.setup?.level);
+  switch(analysis.setup?.kind){
+    case "Retest": return "Price revisited the earlier breakout at "+level+" and closed back "+direction+" it.";
+    case "Pullback": return "The prior candle reached the fast moving average. The latest candle closed "+direction+" the pullback trigger at "+level+".";
+    default: return "The latest candle closed "+direction+" the prior range at "+level+" with the trend aligned.";
+  }
+}
+function renderPlan(analysis,loading=false,error){
   const plan=analysis?.plan;
   paperTrades.setSetup(plan?{plan,signal:analysis.signal,period}:null);
   tradeLevels=plan?[
@@ -82,12 +103,19 @@ function renderPlan(analysis,loading=false){
     {title:"Stop loss",price:plan.stop,color:"#a93655"},
     {title:"Target",price:plan.target,color:"#247458"}
   ]:[];
-  $("planSignal").textContent=loading?"Paper trade levels":(plan?analysis.signal:"Wait");
-  $("planNote").textContent=loading?"Checking the "+period+" timeframe…":plan?
-    period+(isOption?" · Premium per unit":"")+" · Entry at breakout close. Stop at the wider of the breakout candle or broken range level. Target at 2× the entry-to-stop distance.":
-    (analysis?"No clear breakout with trend confirmation on "+period+".":"Not enough completed candles to calculate a setup.");
-  $("planLevels").hidden=!plan;
-  facts("planLevels",tradeLevels.map(({title,price})=>[title,"₹"+num(price)]));
+  $("planSignal").textContent=loading?"Paper trade levels":!analysis?"Data unavailable":
+    plan?analysis.setup.kind+" · "+analysis.signal:"Wait";
+  $("planNote").textContent=loading?"Checking the "+period+" timeframe…":!analysis?
+    (error||"At least six completed candles are needed for this timeframe.") :plan?
+    setupReason(analysis)+(isOption?" Levels use the contract premium per unit.":"")+" Target uses 2× the entry-to-stop distance.":
+    waitReason(analysis);
+  $("planLevels").hidden=!analysis;
+  const levels=plan?tradeLevels:[
+    {title:"Last completed close",price:analysis?.lastClose},
+    {title:"Bullish breakout above",price:analysis?.resistance},
+    {title:"Bearish breakout below",price:analysis?.support}
+  ];
+  facts("planLevels",analysis?levels.map(({title,price})=>[title,"₹"+num(price)]):[]);
   applyFib();
 }
 function applyFib(){window.marketCandles?.setLevels([...($("plotFib").checked?fib:[]),...tradeLevels]);}
@@ -106,8 +134,7 @@ function chartPeriod(next){
 window.addEventListener("market-candles",event=>{
   const data=event.detail;
   if(data.period!==period)return;
-  if(data.error){renderStudy(null,false);$("studyState").textContent=data.error;return;}
-  renderStudy(data.analysis,data.partial);
+  renderStudy(data.analysis,data.partial,data.error);
 });
 $("plotFib").onchange=applyFib;
 for(const btn of document.querySelectorAll("[data-period]"))btn.onclick=()=>{
@@ -215,4 +242,7 @@ async function overview(){
     if(data.options)void primeChain();
   }catch(error){$("quoteAsOf").textContent=error.message;}
 }
-renderIdentity();renderMetrics();showSection("analysis");chartPeriod(isOption?"5m":"1D");void overview();
+renderIdentity();renderMetrics();showSection("analysis");
+if(valid)chartPeriod(isOption?"5m":"1D");
+else renderStudy(null,false,"Select a valid instrument to load completed candles.");
+void overview();
