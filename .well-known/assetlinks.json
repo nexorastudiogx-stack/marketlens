@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nexorastudiogx.marketlens",
+      "sha256_cert_fingerprints": [
+        "BD:F5:70:18:84:F0:90:8C:5C:4B:62:B0:77:6E:69:85:38:6E:35:B3:8C:CD:5E:D6:82:E7:0A:38:34:5D:3D:0D"
+      ]
+    }
+  }
+]
