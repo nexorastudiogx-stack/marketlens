@@ -15,3 +15,28 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:22px 0;color:
 @media(max-width:820px){.research-grid,.research-grid.secondary{grid-template-columns:1fr}.quick-search{grid-template-columns:1fr}.quick-search .chart-note,.search-results{grid-column:1}.daily-board .table-wrap{max-height:250px}}
 .chart-tools .pills{flex-wrap:wrap;border-radius:17px}
 .chart-tools .pill-highlight{bottom:auto;transition:transform .38s cubic-bezier(.2,.86,.25,1.12),width .38s cubic-bezier(.2,.86,.25,1.12),top .24s ease}
+.market-condition .panel-head{margin-bottom:6px;flex-wrap:wrap}
+.market-condition .watch-count{font-size:13px;background:#a3bbff13}
+.market-condition .watch-count.up{color:var(--teal);border-color:#76eee05c}
+.market-condition .watch-count.down{color:var(--down);border-color:#ff9ea35c}
+#marketMoves{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0;margin:12px 0 0;list-style:none;font-size:13px;color:var(--muted)}
+#marketMoves strong{margin-inline-start:4px}
+.option-toolbar,.option-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.option-toolbar[hidden],.option-table-wrap[hidden]{display:none}
+.option-toolbar label{font-size:12px;color:var(--muted)}
+.option-toolbar select{padding:6px;border:1px solid var(--line);border-radius:8px;background:#0a1321}
+.option-modes button[aria-pressed=true]{background:#a3bbff23}
+.option-metric{display:grid;gap:4px;min-width:98px;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
+.option-metric span{color:var(--muted);font-size:11px}
+.option-metric strong,.option-table td{font-variant-numeric:tabular-nums}
+.option-table-wrap{max-height:440px;border:1px solid var(--line);border-radius:12px}
+.option-table th,.option-table td{text-align:center}
+.option-table thead{position:sticky;top:0;background:#111a2a;z-index:1}
+.option-table th.option-calls{color:var(--teal)}
+.option-table th.option-puts{color:var(--down)}
+.option-table .option-strike{background:#a3bbff16;color:var(--ink);font-size:13px}
+.option-table .option-atm{background:#6ee4d51c}
+.option-type{font-size:11px;color:var(--muted)}
+.option-type.type-ATM{color:var(--teal);font-weight:750}
+.option-type.type-ITM{color:#b7cafb}
+@media(max-width:480px){.option-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.option-metric{min-width:0}.option-table th,.option-table td{padding-inline:7px}}
