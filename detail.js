@@ -12,6 +12,8 @@ const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"
 const num=x=>Number.isFinite(x)?value.format(x):"—";
 const date=x=>typeof x==="string"?x:Number.isFinite(x)?clock.format(x):"—";
 let name=(qs.get("name")||key.split("|")[1]||"Instrument").slice(0,100);
+const side=qs.get("side");
+let isOption=/^(NSE|BSE)_FO\|/.test(key)&&/^(CE|PE)$/.test(side);
 let symbol=(qs.get("symbol")||"").slice(0,120),period="1D",section="analysis",fib=[],quotes=null,pcr=null,optionsReady=false,chainRequest=0,analysisTimer;
 const loaded=new Set();
 const explanations=new Map();
@@ -24,16 +26,20 @@ function facts(container,pairs){
   $(container).replaceChildren(...pairs.map(([label,text])=>{const block=el("div");block.append(el("dt",label),el("dd",text));return block;}));
 }
 function renderMetrics(){
-  const entries=[["Last price",num(quotes?.price)],["Day high",num(quotes?.high)],["Day low",num(quotes?.low)],["Previous close",num(quotes?.previous)],["Options PCR",num(pcr)]];
+  const entries=[[isOption?"Last premium":"Last price",num(quotes?.price)],["Day high",num(quotes?.high)],["Day low",num(quotes?.low)],["Previous close",num(quotes?.previous)]];
+  if(!isOption)entries.push(["Options PCR",num(pcr)]);
   $("detailMetrics").replaceChildren(...entries.map(([label,v])=>{const card=el("article",undefined,"metric");card.append(el("span",label),el("strong",v));return card;}));
 }
 function renderIdentity(){
   $("instrumentName").textContent=name;
-  $("instrumentIdentity").textContent=exchange+" · "+(/_INDEX\|/.test(key)?"INDEX":/_FO\|/.test(key)?"CONTRACT":"STOCK RESEARCH");
+  $("instrumentIdentity").textContent=exchange+" · "+(isOption?"OPTION PREMIUM":/_INDEX\|/.test(key)?"INDEX":/_FO\|/.test(key)?"CONTRACT":"STOCK RESEARCH");
+  $("priceChartHeading").textContent=isOption?"Option premium chart":"Price chart";
+  $("candlePlot").setAttribute("aria-label",isOption?"Option premium candlestick chart":"Instrument candlestick chart");
+  for(const view of ["options","fundamentals"])document.querySelector(`[data-section="${view}"]`).hidden=isOption;
   document.title=name+" · Market Lens";
   const link=$("tradingView");
-  link.hidden=!symbol;
-  if(symbol){
+  link.hidden=!symbol||isOption;
+  if(!link.hidden){
     const url=new URL("https://www.tradingview.com/chart/");
     url.searchParams.set("symbol",symbol);
     url.searchParams.set("interval",timeframes[period]);link.href=url.href;
@@ -74,7 +80,7 @@ function renderPlan(analysis,loading=false){
   ]:[];
   $("planSignal").textContent=loading?"Paper trade levels":(plan?analysis.signal:"Wait");
   $("planNote").textContent=loading?"Checking the "+period+" timeframe…":plan?
-    period+" · Entry at breakout close. Stop at the wider of the breakout candle or broken range level. Target at 2× the entry-to-stop distance.":
+    period+(isOption?" · Premium per unit":"")+" · Entry at breakout close. Stop at the wider of the breakout candle or broken range level. Target at 2× the entry-to-stop distance.":
     (analysis?"No clear breakout with trend confirmation on "+period+".":"Not enough completed candles to calculate a setup.");
   $("planLevels").hidden=!plan;
   facts("planLevels",tradeLevels.map(({title,price})=>[title,"₹"+num(price)]));
@@ -113,7 +119,7 @@ async function fetchChain(){
     const data=await request("market",{underlying:key,expiry});
     if(call!==chainRequest)return;
     pcr=data.pcr;renderMetrics();
-    optionTable.render(data);
+    optionTable.render(data,name);
     $("detailChainNote").textContent=data.chain.length?window.marketOptionChain.note(data):"No strikes for this expiry.";
   }catch(error){if(call===chainRequest)$("detailChainNote").textContent=error.message;}
 }
@@ -192,11 +198,15 @@ async function overview(){
   if(!valid){$("quoteAsOf").textContent="This symbol is invalid. Return to the market search.";return;}
   try{
     const data=await request("research",{action:"overview",key});
-    if(data.item){name=data.item.name;symbol=data.item.exchange+":"+data.item.tv;renderIdentity();}
+    if(data.item){
+      isOption=data.item.group==="Options";
+      name=isOption?data.item.symbol:data.item.name;
+      symbol=data.item.exchange+":"+data.item.tv;renderIdentity();
+    }
     quotes=data.quote;
     $("quoteAsOf").textContent=quotes?.asOf?"Last trade "+date(quotes.asOf)+" IST":"Exchange quote timestamp unavailable.";
     renderMetrics();
     if(data.options)void primeChain();
   }catch(error){$("quoteAsOf").textContent=error.message;}
 }
-renderIdentity();renderMetrics();showSection("analysis");chartPeriod("1D");void overview();
+renderIdentity();renderMetrics();showSection("analysis");chartPeriod(isOption?"5m":"1D");void overview();
