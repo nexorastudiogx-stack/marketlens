@@ -2,6 +2,8 @@
 (() => {
   const $=id=>document.getElementById(id);
   const storageKey="market-lens.paper-positions.v1";
+  const cloudKey="market-lens.paper-cloud.v1";
+  const ownerKey="market-lens.paper-owner.v1";
   const currency=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"});
   const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"});
   const money=value=>Number.isFinite(value)?currency.format(value):"—";
@@ -21,8 +23,56 @@
   function mount(request){
     let contract=null,setup=null,ticket=null,positions=[],rowViews=[];
     let stream,streaming=false,reconnect,signature="",refreshing=false;
+    let cloud=false,ready=false,ledgerCheck=false,mutating=false,owner;
     const quotes=new Map();
     const dialog=$("paperDialog"),form=$("paperForm"),button=$("paperOpen"),notice=$("paperStatus");
+
+    async function cloudRequest(action,fields={}){
+      const headers={"X-Paper-Ledger":owner};
+      const options={headers,cache:"no-store",signal:AbortSignal.timeout(35000)};
+      if(action){
+        headers["Content-Type"]="application/json";
+        options.method="POST";
+        options.body=JSON.stringify({action,...fields});
+      }
+      const response=await fetch("/api/paper-ledger",options);
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.message||"Cloud paper ledger unavailable.");
+      return result;
+    }
+    function showPositions(next){positions=next;render();syncFeed();}
+    async function connectLedger(){
+      if(ledgerCheck||mutating)return;
+      ledgerCheck=true;
+      try{
+        if(location.hostname==="127.0.0.1"||location.hostname==="localhost"){
+          ready=true;showPositions(read());return;
+        }
+        const migrated=localStorage.getItem(cloudKey)==="yes";
+        if(!dialog&&!migrated&&!positions.length){ready=true;return;}
+        cloud||=migrated;
+        const getOwner=()=>{
+          const existing=localStorage.getItem(ownerKey);
+          if(existing)return existing;
+          const next=Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,"0")).join("");
+          localStorage.setItem(ownerKey,next);return next;
+        };
+        owner=navigator.locks?await navigator.locks.request(ownerKey,getOwner):getOwner();
+        let result=await cloudRequest();
+        if(result.mode!=="cloud"){
+          if(cloud)throw new Error("Cloud paper monitoring is unavailable.");
+          showPositions(read());ready=true;return;
+        }
+        if(!migrated&&positions.length)result=await cloudRequest("import",{positions:read()});
+        cloud=true;ready=true;
+        localStorage.setItem(cloudKey,"yes");
+        if(!dialog)stopFeed();
+        showPositions(result.positions);
+      }catch(error){
+        if(notice)notice.textContent=error.message||"Could not reach the paper ledger.";
+        if(!cloud){showPositions(read());ready=location.hostname==="127.0.0.1"||location.hostname==="localhost";}
+      }finally{ledgerCheck=false;if(dialog)available();}
+    }
 
     function read(){
       try{
@@ -82,7 +132,7 @@
     }
     function receive(entries){
       const exits=new Map();
-      const open=positions.filter(position=>position.closedAt==null);
+      const open=cloud||ledgerCheck?[]:positions.filter(position=>position.closedAt==null);
       for(const quote of entries){
         const previous=quotes.get(quote.key);
         if(!Number.isFinite(quote.price)||quote.price<=0||(previous?.tradeTime||0)>(quote.tradeTime||0))continue;
@@ -99,7 +149,7 @@
     const openKeys=()=>[...new Set(positions.filter(position=>position.closedAt==null).map(position=>position.key))];
     async function refreshQuotes(){
       const keys=openKeys();
-      if(!keys.length||refreshing)return;
+      if(!keys.length||refreshing||(!dialog&&cloud))return;
       refreshing=true;
       try{
         const requests=[];
@@ -113,7 +163,7 @@
     }
     function syncFeed(){
       const keys=openKeys(),next=keys.join(",");
-      if(next===signature)return;
+      if(next===signature||(!dialog&&cloud))return;
       stopFeed();
       if(!keys.length)return;
       signature=next;
@@ -139,6 +189,18 @@
       const open=positions.find(position=>position.id===id&&position.closedAt==null);
       const mark=quotes.get(open?.key);
       if(!mark)return;
+      if(cloud){
+        if(mutating)return;
+        mutating=true;
+        try{
+          const result=await cloudRequest("close",{positionId:id});
+          showPositions(result.positions);
+          const closed=positions.find(position=>position.id===id);
+          if(closed)notice.textContent=`${closed.exitReason} · Exit ${money(closed.exit)}. Realized P&L ${money(profit(closed,closed.exit))}.`;
+        }catch(error){notice.textContent=error.message;}
+        finally{mutating=false;}
+        return;
+      }
       await closePositions(new Map([[id,{quote:mark,reason:"Manual"}]]));
     }
     async function closePositions(exits){
@@ -164,9 +226,11 @@
     function available(){
       button.hidden=!contract;$("paperPositions").hidden=!contract;
       const help=$("paperAvailability");help.hidden=!contract;
-      button.disabled=!setup?.plan||!contract?.lotSize;
+      button.disabled=!ready||!setup?.plan||!contract?.lotSize;
+      $("paperMonitoring").textContent=cloud?"Cloud monitoring runs with your browser closed while the Upstox feed is available. Exits use the first qualifying premium received. P&L excludes fees.":
+        "Saved in this browser. Keep Market Lens running for automatic exits. P&L excludes fees.";
       help.textContent=!contract?"":!setup?.plan?"Paper Trade is available when the selected timeframe has a confirmed setup.":
-        !contract.lotSize?"Waiting for the exchange lot size.":"Open a simulated position from this setup.";
+        !contract.lotSize?"Waiting for the exchange lot size.":!ready?"Connecting to the paper ledger…":"Open a simulated position from this setup.";
     }
     function showUnits(){
       const units=Number($("paperLots").value)*ticket.lotSize;
@@ -174,7 +238,8 @@
     }
     function openTicket(){
       if(button.disabled)return;
-      ticket={...contract,...setup.plan,side:setup.signal==="Buy setup"?"Long":"Short",period:setup.period};
+      const {key,name,lotSize}=contract;
+      ticket={key,name,lotSize,...setup.plan,id:crypto.randomUUID(),side:setup.signal==="Buy setup"?"Long":"Short",period:setup.period};
       $("paperContract").textContent=ticket.name+" · "+ticket.side+" · "+ticket.period;
       $("paperTicket").replaceChildren(...[["Entry",ticket.entry],["Stop loss",ticket.stop],["Target",ticket.target]].map(([label,price])=>{
         const entry=document.createElement("div");entry.append(node("dt",label),node("dd",money(price)));return entry;
@@ -184,19 +249,21 @@
     async function submitTicket(event){
       event.preventDefault();
       const submit=form.querySelector('button[type="submit"]');
-      if(!ticket||submit.disabled)return;
+      if(!ticket||submit.disabled||mutating||!ready)return;
       const lots=Number($("paperLots").value),units=lots*ticket.lotSize;
       if(!Number.isSafeInteger(lots)||lots<1||!Number.isSafeInteger(units)){
         $("paperError").textContent="Enter a valid whole number of lots.";return;
       }
       submit.disabled=true;
+      mutating=true;
       try{
-        const position={...ticket,id:crypto.randomUUID(),lots,units,openedAt:Date.now()};
-        await change(list=>[position,...list]);
+        const position={...ticket,lots,units,openedAt:Date.now()};
+        if(cloud){const result=await cloudRequest("open",{position});showPositions(result.positions);}
+        else await change(list=>[position,...list]);
         notice.textContent="Paper position opened at "+money(position.entry)+".";dialog.close();
         $("paperPositions").scrollIntoView({block:"start"});
-      }catch{$("paperError").textContent="This browser could not save the paper position.";}
-      finally{submit.disabled=false;}
+      }catch(error){$("paperError").textContent=cloud?error.message:"This browser could not save the paper position.";}
+      finally{submit.disabled=false;mutating=false;}
     }
     if(dialog){
       button.onclick=openTicket;
@@ -205,14 +272,15 @@
       form.onsubmit=submitTicket;
     }
     addEventListener("storage",event=>{
-      if(event.key!==storageKey)return;
-      positions=read();render();syncFeed();
+      if(event.key===cloudKey){void connectLedger();return;}
+      if(event.key===storageKey&&!cloud)showPositions(read());
     });
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncFeed();void refreshQuotes();}});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){syncFeed();void refreshQuotes();if(dialog)void connectLedger();}});
     addEventListener("pagehide",stopFeed);
     addEventListener("pageshow",syncFeed);
     setInterval(()=>{if(!streaming||openKeys().length>400)void refreshQuotes();},12000);
-    positions=read();render();syncFeed();
+    setInterval(()=>{if(dialog&&!document.hidden)void connectLedger();},60000);
+    positions=read();render();void connectLedger();
     return {
       setContract(value){
         contract=value;available();
