@@ -314,6 +314,7 @@ pills("segments",["All","Indices","Stocks","Metals"],segment,label=>{segment=lab
 pills("exchange",["NSE","BSE","MCX"],exchange,label=>{exchange=label;page=0;if(label==="MCX"&&$("group").value==="Stocks")$("group").value="Futures";void loadCatalog();});
 new ResizeObserver(()=>controls.forEach(place=>place())).observe(document.body);
 updateChart();updateUnderlying();showWatch();showCatalog();
+window.marketPaperTrades.mount(api);
 void refresh();void loadCatalog();
 const optionObserver=new IntersectionObserver(entries=>{
   if(!entries[0]?.isIntersecting)return;
