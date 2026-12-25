@@ -6,7 +6,7 @@
   const source=document.getElementById("chartSource");
   const connect=document.getElementById("chartConnect");
   const attribution=document.getElementById("chartAttribution");
-  let active="", request, chart, candleSeries, canvas, data=[], resolution="1D", overlay=[], overlayLines=[];
+  let active="", request, chart, candleSeries, canvas, data=[], overlay=[], overlayLines=[];
   function display(text,canConnect=false){
     status.textContent=text;message.hidden=false;
     connect.hidden=!canConnect;
@@ -61,12 +61,13 @@
     const tv=window.LightweightCharts;
     if(tv?.createChart&&tv.CandlestickSeries){
       try{
+        const intraday=typeof data[0].time==="number";
         chart=tv.createChart(plot,{
           autoSize:true,
           layout:{background:{type:"solid",color:"#0b111e"},textColor:"#a1acc0",attributionLogo:true},
           grid:{vertLines:{color:"#202c3e"},horzLines:{color:"#202c3e"}},
           rightPriceScale:{borderColor:"#31435d"},
-          timeScale:{timeVisible:resolution==="1H",borderColor:"#31435d",...(resolution==="1H"?{tickMarkFormatter:point=>label(point)}:{})},
+          timeScale:{timeVisible:intraday,borderColor:"#31435d",...(intraday?{tickMarkFormatter:label}:{})},
           localization:{timeFormatter:point=>label(point)}
         });
         const series=chart.addSeries(tv.CandlestickSeries,{upColor:"#5bd9c8",downColor:"#f08d9d",borderVisible:false,wickUpColor:"#5bd9c8",wickDownColor:"#f08d9d"});
@@ -86,7 +87,6 @@
     active=id;request?.abort();request=undefined;clear();data=[];overlay=[];
     if(location.protocol==="file:"){display("Start the local Market Lens server to load exchange candles.");return;}
     if(!key){display("No Upstox chart key is available for "+name+". Choose a listed contract in the scanner.");return;}
-    resolution=period;
     display("Loading "+name+" candles…");
     const controller=new AbortController();request=controller;
     try{

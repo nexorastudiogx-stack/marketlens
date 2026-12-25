@@ -1,5 +1,6 @@
 "use strict";
 const {keyPattern,instrument,watchlist,technical,explain}=require("../lib/research.cjs");
+const {validPeriod}=require("../lib/candles.cjs");
 async function provider(path,params,token){
   const url=new URL(path,"https://api.upstox.com");
   url.search=new URLSearchParams(params);
@@ -47,7 +48,7 @@ module.exports=async function research(request,response){
       return response.status(200).json({articles});
     }
     if(action==="ai"){
-      if(!["1H","1D","1W","1M","1Y"].includes(period))return response.status(400).json({message:"Select a valid timeframe."});
+      if(!validPeriod(period))return response.status(400).json({message:"Select a valid timeframe."});
       const data=await explain(key,period,provider,token);
       if(data.missingKey)return response.status(503).json({message:"Automatic explanations are unavailable until the analysis service is configured."});
       if(data.noData)return response.status(422).json({message:"There are not enough candles for an AI explanation."});

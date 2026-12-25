@@ -4,8 +4,9 @@ const qs=new URLSearchParams(location.search);
 const key=qs.get("key")||"NSE_INDEX|Nifty 50";
 const valid=/^(NSE|BSE|MCX)_(EQ|FO|INDEX)\|[\p{L}\p{N} ._&-]{1,80}$/u.test(key);
 const exchange=key.split("_")[0];
-const timeframes={"1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
-const horizon={"1H":"Day trade","1D":"Short-term","1W":"Swing","1M":"Long-term","1Y":"Multi-year"};
+const timeframes={"1m":"1","5m":"5","15m":"15","30m":"30","1H":"60","1D":"D","1W":"W","1M":"M","1Y":"12M"};
+const horizon={"1m":"Day trade","5m":"Day trade","15m":"Day trade","30m":"Day trade",
+  "1H":"Day trade","1D":"Short-term","1W":"Swing","1M":"Long-term","1Y":"Multi-year"};
 const value=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const volume=new Intl.NumberFormat("en-IN");
 const clock=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
