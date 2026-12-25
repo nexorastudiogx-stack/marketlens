@@ -45,7 +45,7 @@ module.exports=async function market(request,response){
       const expiry=query.get("expiry");
       if(!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return response.status(400).json({message:"Select a contract expiry date."});
       const items=await upstox("/v2/option/chain",{instrument_key:underlying,expiry_date:expiry},token);
-      return response.status(200).json({...optionSnapshot(items),receivedAt:new Date().toISOString()});
+      return response.status(200).json({...optionSnapshot(items),expiry,receivedAt:new Date().toISOString()});
     }
     const instruments={...keys};
     const requested=query.get("keys");

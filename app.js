@@ -295,7 +295,7 @@ async function loadHomeChain(){
   try{
     const data=await api("market",{expiry:$("expiry").value,underlying});
     if(run!==chainRequest)return;
-    chain=data.chain;optionTable.render(data);syncStream();
+    chain=data.chain;optionTable.render(data,$("chainUnderlying").selectedOptions[0]?.textContent||"");syncStream();
     $("chainNote").textContent=data.chain.length?window.marketOptionChain.note(data):"No strikes returned.";
   }catch(error){if(run===chainRequest)$("chainNote").textContent=error.message;}
 }
