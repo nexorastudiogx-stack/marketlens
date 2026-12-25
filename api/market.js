@@ -1,6 +1,6 @@
 "use strict";
 const {load,exchanges}=require("../lib/catalog");
-const {loadCandles}=require("../lib/candles.cjs");
+const {loadCandles,closedCandles}=require("../lib/candles.cjs");
 const {study}=require("../lib/technicals.cjs");
 const {marketMetals}=require("../lib/metals.cjs");
 const keys={
@@ -31,7 +31,7 @@ module.exports=async function market(request,response){
     if(query.get("action")==="candles"){
       const chart=await loadCandles(query,token,upstox);
       if(!chart)return response.status(400).json({message:"Choose a supported chart symbol and interval."});
-      return response.status(200).json({...chart,analysis:study(chart.candles)});
+      return response.status(200).json({...chart,analysis:study(closedCandles(chart.candles,query.get("period")))});
     }
     const underlying=query.get("underlying")||keys["NSE:NIFTY"];
     if(!/^(NSE|BSE)_(EQ|INDEX)\|[\p{L}\p{N} ._&-]{1,75}$/u.test(underlying))return response.status(400).json({message:"Select an NSE or BSE underlying."});
