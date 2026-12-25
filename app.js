@@ -129,7 +129,9 @@ function syncStream(){
     for(const item of defaults){
       const old=watchData.get(item.symbol);
       const tick=incoming.get(old?.key||item.key);
-      if(tick)watchData.set(item.symbol,{...old,...tick});
+      if(tick&&(!old?.tradeTime||!tick.tradeTime||tick.tradeTime>=old.tradeTime)){
+        watchData.set(item.symbol,{...old,...tick,tradeTime:tick.tradeTime??old?.tradeTime??null});
+      }
     }
     for(const row of catalog){
       const tick=incoming.get(row.key);
@@ -159,17 +161,19 @@ function instrumentLink(item,key=item.key){
   return path.href;
 }
 function showMarketCondition(){
-  const indices=[defaults[0],defaults[2]].map(item=>({name:item.name,...watchData.get(item.symbol)}));
-  const dates=indices.map(index=>Number.isFinite(index.tradeTime)?sessionDate.format(index.tradeTime):null);
-  const ready=dates[0]&&dates[0]===dates[1]&&indices.every(index=>Number.isFinite(index.change));
+  const [nifty,sensex,bank]=[defaults[0],defaults[2],defaults[1]].map(item=>({name:item.name,...watchData.get(item.symbol)}));
+  const dateOf=index=>Number.isFinite(index.tradeTime)&&Number.isFinite(index.change)?sessionDate.format(index.tradeTime):null;
+  const session=dateOf(nifty);
+  const benchmark=session&&[sensex,bank].find(index=>dateOf(index)===session);
+  const indices=[nifty,benchmark||sensex];
   const threshold=0.2;
-  let bias="Unavailable",reason="Waiting for Nifty 50 and Sensex quotes from the same trading session.",tone="";
-  if(ready){
+  let bias="Unavailable",reason="Waiting for Nifty 50 and a second index quote from the same trading session.",tone="";
+  if(benchmark){
     const ahead=indices.every(index=>index.change>=threshold),behind=indices.every(index=>index.change<=-threshold);
     bias=ahead?"Bullish":behind?"Bearish":"Neutral";
     tone=ahead?"up":behind?"down":"";
     const move=ahead?"Both indices are up at least 0.20%.":behind?"Both indices are down at least 0.20%.":"Index moves are mixed or do not both reach 0.20% in the same direction.";
-    reason="Session "+dates[0]+" IST · "+move+" Compared with the previous close.";
+    reason="Session "+session+" IST · "+move+" Compared with the previous close.";
   }
   const badge=$("marketBias");badge.textContent=bias;badge.className="watch-count "+tone;
   $("marketReason").textContent=reason;
