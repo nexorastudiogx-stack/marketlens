@@ -395,7 +395,7 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
 .alert-input { width: min(100%,23rem); margin: 7px 0 12px; padding: 9px; }
 #alertGenerated { color: var(--blue); font-family: monospace; user-select: all; overflow-wrap: anywhere; }
 
-.app-nav { display: none; }
+.app-nav, .app-refresh { display: none; }
 @media (max-width: 920px) {
   .top nav { gap: 14px; font-size: 13px; }
   .workspace, .research-grid, .research-grid.secondary { grid-template-columns: minmax(0,1fr); }
@@ -411,6 +411,25 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
   .top .external { min-height: 36px; font-size: 11px; }
   .top .brand { gap: 7px; }
   .top .status { max-width: 48%; text-align: center; white-space: normal; }
+  .app-refresh {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 44px;
+    height: 44px;
+    padding-inline: 8px;
+    border: 1px solid #a190c060;
+    border-radius: 13px;
+    color: var(--violet);
+    background: #f1eaff;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .app-refresh-icon { font-size: 20px; line-height: 1; }
+  .app-refresh-label { display: none; }
+  .app-refresh:active { background: #e4d6fb; }
   .hero { align-items: start; flex-wrap: wrap; gap: 12px; padding: 18px 0 13px; }
   .market-hero { min-height: 0; margin-top: 12px; margin-bottom: 11px; padding: 20px 16px; border-radius: 22px; }
   .market-hero::after { width: 210px; height: 210px; border-width: 25px; top: -133px; right: -47px; box-shadow: 0 0 0 17px #ffffff52,0 0 0 34px #ffffff2f; }
@@ -668,6 +687,9 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
   .icon-options { border: 2px solid currentColor; border-radius: 4px; background: linear-gradient(currentColor,currentColor) center/2px 100% no-repeat; }
   .icon-alerts::before { content: ""; position: absolute; inset: 0 3px 3px; border: 2px solid currentColor; border-radius: 7px 7px 3px 3px; }
   .icon-alerts::after { content: ""; position: absolute; width: 5px; height: 2px; bottom: 0; left: 6px; border-radius: 50%; background: currentColor; }
+}
+@media (min-width: 390px) and (max-width: 720px) {
+  .app-refresh-label { display: inline; }
 }
 @keyframes mobile-enter {
   from { opacity: .55; transform: translateY(7px); }

@@ -3,6 +3,20 @@
   const page=document.body.dataset.page;
   const home=page==="markets";
   const mobile=matchMedia("(max-width: 720px)");
+  const refresh=document.createElement("button");
+  refresh.type="button";
+  refresh.className="app-refresh";
+  refresh.setAttribute("aria-label","Refresh page");
+  const refreshIcon=document.createElement("span");
+  refreshIcon.className="app-refresh-icon";
+  refreshIcon.textContent="↻";
+  refreshIcon.setAttribute("aria-hidden","true");
+  const refreshLabel=document.createElement("span");
+  refreshLabel.className="app-refresh-label";
+  refreshLabel.textContent="Refresh";
+  refresh.append(refreshIcon,refreshLabel);
+  refresh.addEventListener("click",()=>window.location.reload());
+  document.querySelector(".top")?.append(refresh);
   const destinations=[["markets","Markets",home?"#overview":"/"],["scanner","Scanner",home?"#scanner":"/#scanner"],
     ["options","Options",home?"#options":"/#options"],["alerts","Alerts","/paper-alerts"]];
   const navigation=document.createElement("nav");
