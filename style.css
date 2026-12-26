@@ -395,13 +395,16 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
 .alert-input { width: min(100%,23rem); margin: 7px 0 12px; padding: 9px; }
 #alertGenerated { color: var(--blue); font-family: monospace; user-select: all; overflow-wrap: anywhere; }
 
-.app-nav, .app-refresh { display: none; }
+.app-nav, .app-refresh, .app-pull-refresh { display: none; }
 @media (max-width: 920px) {
   .top nav { gap: 14px; font-size: 13px; }
   .workspace, .research-grid, .research-grid.secondary { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 720px) {
-  :root { scroll-padding-top: calc(60px + env(safe-area-inset-top)); }
+  :root {
+    scroll-padding-top: calc(60px + env(safe-area-inset-top));
+    overscroll-behavior-y: contain;
+  }
   body { padding-bottom: calc(var(--dock) + 20px + env(safe-area-inset-bottom)); }
   main { padding-inline: max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right)); }
   .top { padding: calc(8px + env(safe-area-inset-top)) 14px 8px; gap: 9px; }
@@ -437,6 +440,29 @@ dialog p { margin: 0; color: var(--muted); font-size: 13px; }
   .app-refresh-icon { font-size: 20px; line-height: 1; }
   .app-refresh-label { display: none; }
   .app-refresh:active { background: #e4d6fb; }
+  .app-pull-refresh {
+    position: fixed;
+    z-index: 7;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 6px 13px;
+    border: 1px solid #fff;
+    border-radius: 18px;
+    background: #f5eeff;
+    color: var(--violet);
+    box-shadow: 0 6px 18px #5137c532;
+    font-size: 12px;
+    font-weight: 750;
+    pointer-events: none;
+    transform: translate(-50%,var(--pull-offset,0px));
+    transition: background-color .18s ease;
+  }
+  .app-pull-refresh .app-refresh-icon { transition: transform .18s ease; }
+  .app-pull-refresh.pull-ready { background: #e9dafc; }
+  .app-pull-refresh.pull-ready .app-refresh-icon { transform: rotate(90deg); }
   .hero { align-items: start; flex-wrap: wrap; gap: 12px; padding: 18px 0 13px; }
   .market-hero { min-height: 0; margin-top: 12px; margin-bottom: 11px; padding: 20px 16px; border-radius: 22px; }
   .market-hero::after { width: 210px; height: 210px; border-width: 25px; top: -133px; right: -47px; box-shadow: 0 0 0 17px #ffffff52,0 0 0 34px #ffffff2f; }
